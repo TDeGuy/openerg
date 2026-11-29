@@ -544,6 +544,8 @@ export interface AppSettings {
   homeWorkoutIds: string[];
   /** What to do with a finished workout, per upload service. */
   uploads: Record<UploadService, UploadMode>;
+  /** The training-not-medical-advice notice was acknowledged. */
+  healthNoticeAccepted: boolean;
 }
 
 export type UploadService = 'strava' | 'concept2';

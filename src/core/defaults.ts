@@ -61,6 +61,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
     'quick-single-time-3600000',
   ],
   uploads: { strava: 'ask', concept2: 'ask' },
+  healthNoticeAccepted: false,
 };
 
 export function emptyMetrics(): LiveMetrics {

@@ -8,7 +8,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { useSession } from '@/session';
 import { useSettings } from '@/storage/settings';
-import { DialogHost } from '@/ui/dialog';
+import { dialog, DialogHost } from '@/ui/dialog';
 import { useTheme } from '@/ui/theme';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -33,7 +33,17 @@ function LiveWatcher() {
 export default function RootLayout() {
   const loaded = useSettings((s) => s.loaded);
   const load = useSettings((s) => s.load);
+  const healthAccepted = useSettings((s) => s.settings.healthNoticeAccepted);
   const t = useTheme();
+
+  useEffect(() => {
+    if (!loaded || healthAccepted) return;
+    dialog(
+      'Training information only',
+      'OpenErg shows heart rate, pace and training zones. It is not medical advice and does not diagnose or treat any condition. Ask a doctor before you start or change hard training, or if you have a heart or other health condition. Stop and get help if you feel dizzy, faint or have chest pain.',
+      [{ text: 'I understand', onPress: () => useSettings.getState().update({ healthNoticeAccepted: true }) }],
+    );
+  }, [loaded, healthAccepted]);
 
   useEffect(() => {
     // Portrait everywhere; the live screen switches to landscape itself. Unsupported on web.
