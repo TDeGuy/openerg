@@ -101,7 +101,7 @@ export function PacingSection({ record }: { record: WorkoutRecord }) {
           {metricChips
             .filter((m) => m.has)
             .map((m) => (
-              <Chip key={m.key} label={m.label} color={m.color} selected={shown[m.key]} onPress={() => setShown((s) => ({ ...s, [m.key]: !s[m.key] }))} />
+              <Chip key={m.key} label={m.label} selected={shown[m.key]} onPress={() => setShown((s) => ({ ...s, [m.key]: !s[m.key] }))} />
             ))}
         </View>
         <Text size="xs" tone="faint">
