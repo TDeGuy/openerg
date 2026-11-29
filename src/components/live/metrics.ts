@@ -12,7 +12,7 @@ import type {
 } from '@/core/types';
 import { convertForce, formatDuration, formatPace, paceUnit } from '@/core/units';
 
-import { type LiveProgress, type LiveTarget, type LiveTone, paceTone, rateTone } from './progress';
+import { type LiveProgress, type LiveTarget, type LiveTone, paceTone, paceWord, rateTone } from './progress';
 
 export interface MetricContext {
   m: LiveMetrics;
@@ -117,7 +117,11 @@ export const METRICS: Record<MetricKey, MetricDef> = {
   pace: {
     label: 'Pace',
     description: 'Current pace per 500 m (1000 m on the BikeErg), coloured against your target.',
-    compute: (c) => ({ value: formatPace(c.m.paceMsPer500, c.machine), unit: c.target.next && !c.target.strokeRate ? `${paceUnit(c.machine)} · next ${c.target.next}` : paceUnit(c.machine), tone: paceTone(c.m.paceMsPer500, c.target.paceMsPer500) }),
+    compute: (c) => {
+      const word = paceWord(c.m.paceMsPer500, c.target.paceMsPer500);
+      const next = c.target.next && !c.target.strokeRate ? `next ${c.target.next}` : null;
+      return { value: formatPace(c.m.paceMsPer500, c.machine), unit: [paceUnit(c.machine), word, next].filter(Boolean).join(' · '), tone: paceTone(c.m.paceMsPer500, c.target.paceMsPer500) };
+    },
   },
   avgPace: {
     label: 'Avg pace',

@@ -113,7 +113,7 @@ export const SHAPE_COPY: Record<ForceCurveShape, { title: string; detail: string
   ideal: {
     title: 'Efficient curve',
     detail:
-      'Quick rise at the catch, one smooth peak around 40 % of the drive and a controlled taper to the finish. This is what you want.',
+      'Quick rise at the catch, one smooth peak around 40% of the drive and a controlled taper to the finish. This is what you want.',
   },
   'front-loaded': {
     title: 'Front-loaded',
