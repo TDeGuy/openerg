@@ -12,6 +12,9 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
   if (/^\.\/Pager(\.js)?$/.test(moduleName) && context.originModulePath.startsWith(tabView)) {
     return { type: 'sourceFile', filePath: path.join(path.dirname(context.originModulePath), 'Pager.js') };
   }
+  // Web only: expo-sqlite's wasm file is missing from the installed package, so the web export
+  // fails. src/storage/db.ts already falls back to memory on web, so an empty module is enough.
+  if (platform === 'web' && /\.wasm$/.test(moduleName)) return { type: 'empty' };
   return context.resolveRequest(context, moduleName, platform);
 };
 

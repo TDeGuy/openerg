@@ -403,7 +403,7 @@ function pacingInsights(a: {
       out.push({
         severity: 'warn',
         title: copy.title,
-        detail: `${copy.detail} You slowed ${a.fade.toFixed(1)} % in the second half. Next time start at your goal average, not faster, and save the push for the last 25 %.`,
+        detail: `${copy.detail} You slowed ${a.fade.toFixed(1)}% in the second half. Next time start at your goal average, not faster, and save the push for the last 25 %.`,
       });
       break;
     case 'fly-and-die':

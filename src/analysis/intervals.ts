@@ -134,7 +134,7 @@ function intervalInsights(reps: PacingSegment[], dropOff: number, cv: number, hr
       detail: `${dropOff.toFixed(1)} % between your best and worst rep. Start the set at the pace you can hold on the last rep; aim to be within 2 s/500m across all reps.`,
     });
   } else {
-    out.push({ severity: 'info', title: 'Fairly consistent reps', detail: `${dropOff.toFixed(1)} % spread between best and worst rep. Tighten it to under 2 % by holding back slightly on the first reps.` });
+    out.push({ severity: 'info', title: 'Fairly consistent reps', detail: `${dropOff.toFixed(1)}% spread between best and worst rep. Tighten it to under 2 % by holding back slightly on the first reps.` });
   }
   if (n >= 3 && first.avgPaceMsPer500 < othersAvg - 2000) {
     out.push({

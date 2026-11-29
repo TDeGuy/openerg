@@ -144,7 +144,7 @@ export function Button({
   const t = useTheme();
   const [down, setDown] = useState(false);
   const bg = { primary: t.accent, secondary: t.surfaceAlt, ghost: 'transparent', danger: t.bad }[variant];
-  const fg = { primary: t.accentText, secondary: t.text, ghost: t.accent, danger: '#FFFFFF' }[variant];
+  const fg = { primary: t.accentText, secondary: t.text, ghost: t.accent, danger: t.dark ? t.bg : '#FFFFFF' }[variant];
   return (
     <AnimatedPressable
       accessibilityRole="button"
