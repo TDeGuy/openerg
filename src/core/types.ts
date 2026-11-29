@@ -480,10 +480,6 @@ export interface CoxswainSettings {
    * Steady-state pieces use one fewer (minimum 1).
    */
   maxCuesPerFault: number;
-  /** 'system' = the phone's text-to-speech; 'neural' = on-device neural voice (falls back to system if unavailable). */
-  voiceEngine: 'system' | 'neural';
-  /** Voice id within the neural engine, or null for its default. */
-  neuralVoiceId: string | null;
 }
 
 /** Metric tiles that can be placed on the live dashboard. */
