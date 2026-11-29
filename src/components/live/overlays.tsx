@@ -140,8 +140,8 @@ export const CoxBanner = memo(function CoxBanner() {
         padding: spacing.md,
         borderRadius: radius.md,
         backgroundColor: t.surface,
-        borderLeftWidth: 4,
-        borderLeftColor: color,
+        borderWidth: 1,
+        borderColor: color,
       }}>
       <Ionicons name={CATEGORY_ICON[shown.category] ?? 'megaphone-outline'} size={26} color={color} />
       <Text size="lg" weight="700" style={{ flex: 1 }} numberOfLines={2}>
