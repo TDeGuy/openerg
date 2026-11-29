@@ -109,7 +109,7 @@ function PieceChart({
               {geo.marks.map((m, i) => (
                 <React.Fragment key={i}>
                   <Line x1={m.x} x2={m.x} y1={0} y2={ch} stroke={t.textDim} strokeWidth={1} strokeDasharray="2,3" />
-                  <SvgText x={m.x + (m.x > cw - 60 ? -3 : 3)} y={11} fontSize={11} fontWeight="700" fill={t.text} textAnchor={m.x > cw - 60 ? 'end' : 'start'}>
+                  <SvgText fontFamily="sans-serif" x={m.x + (m.x > cw - 60 ? -3 : 3)} y={11} fontSize={11} fontWeight="700" fill={t.text} textAnchor={m.x > cw - 60 ? 'end' : 'start'}>
                     {m.label}
                   </SvgText>
                 </React.Fragment>
@@ -286,10 +286,10 @@ export const SplitBars = memo(function SplitBars({ width, height }: { width: num
         return (
           <React.Fragment key={s.index}>
             <Rect x={x + 3} y={height - bh} width={bw - 6} height={bh - labelH} fill={s.avgPaceMsPer500 === lo ? t.good : t.pace} fillOpacity={0.85} />
-            <SvgText x={x + bw / 2} y={height - bh - 4 + 0} fontSize={11} fontWeight="700" fill={t.text} textAnchor="middle">
+            <SvgText fontFamily="sans-serif" x={x + bw / 2} y={height - bh - 4 + 0} fontSize={11} fontWeight="700" fill={t.text} textAnchor="middle">
               {formatPace(s.avgPaceMsPer500, machine)}
             </SvgText>
-            <SvgText x={x + bw / 2} y={height - 3} fontSize={10} fill={t.textFaint} textAnchor="middle">
+            <SvgText fontFamily="sans-serif" x={x + bw / 2} y={height - 3} fontSize={10} fill={t.textFaint} textAnchor="middle">
               {s.index + 1}
             </SvgText>
           </React.Fragment>
