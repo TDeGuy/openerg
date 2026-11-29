@@ -119,6 +119,9 @@ export default function SettingsScreen() {
         <Text size="xs" tone="faint">
           Not affiliated with Concept2. PM5, RowErg, SkiErg and BikeErg are trademarks of Concept2.
         </Text>
+        <Text size="xs" tone="faint">
+          Training information only, not medical advice. Privacy policy: tdeguy.github.io/openerg/privacy.html. Open-source licences: github.com/TDeGuy/openerg/blob/main/THIRD_PARTY_LICENSES.md
+        </Text>
       </Card>
     </Screen>
   );
