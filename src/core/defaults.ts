@@ -30,8 +30,6 @@ export const DEFAULT_SETTINGS: AppSettings = {
     duckMusic: true,
     mutedFlags: [],
     maxCuesPerFault: 3,
-    voiceEngine: 'system',
-    neuralVoiceId: null,
   },
   livePages: [
     { id: 'main', name: 'Main', tiles: ['pace', 'strokeRate', 'distance', 'elapsed', 'watts', 'heartRate', 'avgPace'], graphs: ['forceCurve'] },

@@ -741,8 +741,6 @@ export class SessionController {
       cox.setMuted(this.muted);
       this.coxSub = cox.subscribe((c) => this.onCoxCall(c));
       this.cox = cox;
-      // Load the neural voice before the first call so it isn't spoken late.
-      if (cs.voiceEnabled) (this.voice ??= createVoice()).prewarm?.(cs);
     } catch (e) {
       console.warn('[session] coxswain failed to start', e);
     }

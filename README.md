@@ -105,5 +105,4 @@ Per service choose Ask each time (default), Always upload or Never. Saved workou
 
 ## Licence
 
-GPL-3.0, see [LICENSE](LICENSE). The Android app bundles the sherpa-onnx speech engine, which links espeak-ng (GPL-3.0),
-so the app as distributed is GPL-3.0. Not affiliated with Concept2; PM5, RowErg, SkiErg and BikeErg are trademarks of Concept2.
+GPL-3.0, see [LICENSE](LICENSE). Not affiliated with Concept2; PM5, RowErg, SkiErg and BikeErg are trademarks of Concept2.
