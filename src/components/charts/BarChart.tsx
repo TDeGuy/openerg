@@ -110,7 +110,7 @@ export function BarChart({
             {geo.ticks.map((v) => (
               <G key={v}>
                 <Line x1={PAD_L} x2={width - PAD_R} y1={geo.sy(v)} y2={geo.sy(v)} stroke={t.border} strokeWidth={0.5} />
-                <SvgText x={PAD_L - 6} y={geo.sy(v) + 4} fontSize={font.size.xs - 1} fill={t.textFaint} textAnchor="end">
+                <SvgText fontFamily="sans-serif" x={PAD_L - 6} y={geo.sy(v) + 4} fontSize={font.size.xs - 1} fill={t.textFaint} textAnchor="end">
                   {format(v)}
                 </SvgText>
               </G>
@@ -140,7 +140,7 @@ export function BarChart({
                   strokeDasharray="5 4"
                 />
                 {reference.label ? (
-                  <SvgText
+                  <SvgText fontFamily="sans-serif"
                     x={width - PAD_R - 2}
                     y={geo.sy(reference.value) - 4}
                     fontSize={font.size.xs - 1}
@@ -153,7 +153,7 @@ export function BarChart({
             ) : null}
             {geo.rects.map((r, i) =>
               i % geo.labelEvery === 0 ? (
-                <SvgText key={`lb${i}`} x={r.cx} y={height - 6} fontSize={font.size.xs - 1} fill={t.textFaint} textAnchor="middle">
+                <SvgText fontFamily="sans-serif" key={`lb${i}`} x={r.cx} y={height - 6} fontSize={font.size.xs - 1} fill={t.textFaint} textAnchor="middle">
                   {bars[i].label}
                 </SvgText>
               ) : null,
