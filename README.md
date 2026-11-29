@@ -132,7 +132,6 @@ The policy is in [docs/privacy.html](docs/privacy.html). To publish it, open the
 and choose the `main` branch with the `/docs` folder. The policy then appears at `https://tdeguy.github.io/openerg/privacy.html`,
 which is the link the app and the Play Console use.
 
-The Android app bundles the sherpa-onnx speech engine, which links espeak-ng (GPL-3.0). That is why the app,
-as distributed, is GPL-3.0.
+OpenErg is GPL-3.0 by choice. The app no longer bundles a speech engine.
 
 OpenErg is not affiliated with Concept2. PM5, RowErg, SkiErg and BikeErg are trademarks of Concept2.

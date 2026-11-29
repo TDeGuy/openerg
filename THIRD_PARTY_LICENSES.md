@@ -524,7 +524,6 @@ Note: the MIT, BSD, ISC and Apache-2.0 licences ask that the copyright notice an
 | react-native-reanimated | 4.7.1 | MIT |
 | react-native-safe-area-context | 5.11.1 | MIT |
 | react-native-screens | 4.30.1 | MIT |
-| react-native-sherpa-onnx | 0.4.4 | MIT |
 | react-native-svg | 15.16.0 | MIT |
 | react-native-tab-view | 4.3.5 | MIT |
 | react-native-web | 0.21.4 | MIT |

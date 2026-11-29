@@ -34,14 +34,14 @@ Strava data is used only to upload workouts. The app does not read or store Stra
 <p>To stop uploads, open Settings, then Connected services, and disconnect the service. For Strava, the app asks Strava to revoke its access, then removes the stored tokens from your phone. For Concept2, the app removes the stored tokens from your phone. To revoke Concept2 access fully, remove the app in your Concept2 account settings.</p>
 
 <h2>Voice coach (optional)</h2>
-<p>The spoken coach can use an on-device voice model. The app downloads the model once from the sherpa-onnx release page on GitHub. The download request reaches GitHub, which can see your IP address, as with any download. The voice then runs on your phone.</p>
+<p>The spoken coach uses the text-to-speech engine on your phone. The app sends the coaching words to that engine, and nothing else leaves the phone for the coach. The engine is provided by your phone maker or by a speech app you installed. Check that provider's privacy policy if you want to know how it handles speech text.</p>
 
 <h2>Permissions the app asks for</h2>
 <ul>
   <li>Bluetooth scan and connect: to find and talk to your PM5 and heart-rate strap.</li>
   <li>Location (Android 11 and older only): required by Android for Bluetooth scans on those versions.</li>
   <li>Background Bluetooth: lets the connection to your PM5 continue while the app is in the background. The app can also keep the screen awake while you row.</li>
-  <li>Internet: for Strava and Concept2 sign-in and uploads, and for the one-time voice model download.</li>
+  <li>Internet: for Strava and Concept2 sign-in and uploads.</li>
 </ul>
 
 <h2>Deleting your data</h2>
