@@ -57,8 +57,12 @@ export default function SettingsScreen() {
         <Divider />
         <Row label="Auto reconnect" hint="Reconnect to the last PM5 if the link drops" right={<Toggle value={settings.autoReconnect} onChange={(v) => update({ autoReconnect: v })} />} />
         <Divider />
-        <Row label="Use simulator" hint="Built-in PM5 simulator instead of Bluetooth" right={<Toggle value={settings.useSimulator} onChange={(v) => update({ useSimulator: v })} />} />
-        <Divider />
+        {__DEV__ ? (
+          <>
+            <Row label="Use simulator" hint="Built-in PM5 simulator instead of Bluetooth" right={<Toggle value={settings.useSimulator} onChange={(v) => update({ useSimulator: v })} />} />
+            <Divider />
+          </>
+        ) : null}
         <Row label="Pace boat" hint="Show the target / ghost boat on the live screen" right={<Toggle value={settings.showPaceBoat} onChange={(v) => update({ showPaceBoat: v })} />} />
       </Card>
 
