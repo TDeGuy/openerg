@@ -13,7 +13,7 @@ class FakeCox {
   onWorkoutEnd = () => {};
   updateSettings = () => {};
 }
-vi.mock('@/coach', () => ({ Coxswain: FakeCox, computePaceBoat: () => null, coxFor: (_p: unknown, c: unknown) => c, createVoice: () => ({ stop: () => {}, speak: () => {}, prewarm: () => {} }) }));
+vi.mock('@/coach', () => ({ Coxswain: FakeCox, computePaceBoat: () => null, coxFor: (_p: unknown, c: unknown) => c, createVoice: () => ({ stop: () => {}, speak: () => {} }) }));
 vi.mock('expo-sqlite', () => ({ openDatabaseAsync: () => new Promise(() => {}) }));
 const saved: any[] = [];
 vi.mock('@/storage/db', () => ({ saveWorkout: async (r: any) => void saved.push(r), getWorkout: async () => null }));
