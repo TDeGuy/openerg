@@ -135,7 +135,7 @@ export function ForceCurveChart({ curves, band, unit = 'N', height = 190, showLe
                       <Circle cx={l.peak.x} cy={l.peak.y} r={4.5} fill={c.color} stroke={t.surface} strokeWidth={1.5} />
                       <SvgText fontFamily="sans-serif"
                         x={Math.min(width - PAD_R - 2, Math.max(PAD_L + 2, l.peak.x))}
-                        y={Math.max(PAD_T + 10, l.peak.y - 8)}
+                        y={geo.lines.length > 1 ? PAD_T + 10 + i * 15 : Math.max(PAD_T + 10, l.peak.y - 8)}
                         fontSize={font.size.xs}
                         fill={c.color}
                         fontWeight="700"
