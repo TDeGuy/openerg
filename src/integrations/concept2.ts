@@ -99,7 +99,8 @@ export function buildC2Result(record: WorkoutRecord, profile: Pick<AthleteProfil
     calories_total: record.calories > 0 ? Math.round(record.calories) : undefined,
     drag_factor: record.avgDragFactor > 0 ? Math.round(record.avgDragFactor) : undefined,
     heart_rate: Object.keys(heartRate).length ? heartRate : undefined,
-    metadata: record.ergName || record.ergSerial ? { device: record.ergName, serial_number: record.ergSerial } : undefined,
+    // The erg serial number is not sent: it identifies the device and Concept2 does not need it.
+    metadata: record.ergName ? { device: record.ergName } : undefined,
   };
   if (record.machineType === 'rower') body.weight_class = weightClass(profile);
 
