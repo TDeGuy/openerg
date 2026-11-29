@@ -264,6 +264,16 @@ export function currentTarget(plan: WorkoutPlan | null, m: LiveMetrics, progress
   return { paceMsPer500: pos(plan.target?.paceMsPer500), strokeRate: pos(plan.target?.strokeRate), label: null, next: null };
 }
 
+/** Words for pace versus target, so the state does not rely on colour alone. */
+export function paceWord(pace: number, target: number | null): string | null {
+  if (!(pace > 0) || !target) return null;
+  const diff = pace - target;
+  if (diff < -500) return 'ahead';
+  if (diff <= 500) return 'on target';
+  if (diff <= 2000) return 'behind';
+  return 'well behind';
+}
+
 /** Pace colour versus target (lower pace = faster). */
 export function paceTone(pace: number, target: number | null): LiveTone {
   if (!(pace > 0) || !target) return 'default';

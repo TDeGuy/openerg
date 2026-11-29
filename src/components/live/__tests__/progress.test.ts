@@ -15,6 +15,7 @@ import {
   repLabel,
   nextRep,
   paceTone,
+  paceWord,
   parseField,
   rateTone,
   smoothPath,
@@ -87,6 +88,11 @@ describe('targets', () => {
     expect(paceTone(106500, 105000)).toBe('warn');
     expect(paceTone(110000, 105000)).toBe('bad');
     expect(paceTone(105000, null)).toBe('default');
+    expect(paceWord(104000, 105000)).toBe('ahead');
+    expect(paceWord(105000, 105000)).toBe('on target');
+    expect(paceWord(106500, 105000)).toBe('behind');
+    expect(paceWord(110000, 105000)).toBe('well behind');
+    expect(paceWord(105000, null)).toBe(null);
     expect(rateTone(24, 24)).toBe('good');
     expect(rateTone(30, 24)).toBe('bad');
   });
