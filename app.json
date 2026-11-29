@@ -2,7 +2,7 @@
   "expo": {
     "name": "OpenErg",
     "slug": "openerg",
-    "version": "0.3.4",
+    "version": "0.3.5",
     "orientation": "default",
     "icon": "./assets/images/icon.png",
     "scheme": "openerg",
@@ -29,7 +29,6 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "allowBackup": false,
       "permissions": [
         "android.permission.BLUETOOTH_SCAN",
         "android.permission.BLUETOOTH_CONNECT",
@@ -37,7 +36,7 @@
         "android.permission.BLUETOOTH",
         "android.permission.BLUETOOTH_ADMIN"
       ],
-      "versionCode": 11
+      "versionCode": 12
     },
     "web": {
       "output": "single",
@@ -66,12 +65,11 @@
       "expo-sqlite",
       "expo-sharing",
       "@kesha-antonov/react-native-background-downloader",
-      "./plugins/withAndroidLocation.js",
       [
         "expo-build-properties",
         {
           "android": {
-            "enableMinifyInReleaseBuilds": true,
+            "enableMinifyInReleaseBuilds": false,
             "extraProguardRules": "-keep class androidx.work.** { *; }\n-keep class * extends androidx.room.RoomDatabase { *; }"
           }
         }
