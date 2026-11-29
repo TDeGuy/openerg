@@ -1,12 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Stack } from 'expo-router';
-import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { createVoice, coxFor, sampleCalls } from '@/coach';
 import { wantsDuck } from '@/coach/voice';
-import { NEURAL_DOWNLOAD_MB, NEURAL_VOICES, neuralVoice } from '@/coach/neural/bank';
-import { downloadNeural, getNeuralState, prewarmNeural, speakNeural, subscribeNeural, type NeuralState } from '@/coach/neural/kitten';
 import { describeFlag, FLAG_COPY } from '@/analysis';
 import { Field, Stepper } from '@/components/analysis/ui';
 import type { CoxswainSettings, TechniqueFlag } from '@/core/types';
@@ -38,20 +36,6 @@ export default function CoxswainSettingsScreen() {
   }, [voice]);
 
   const set = (patch: Partial<CoxswainSettings>) => updateCoxswain(patch);
-  const neural = useSyncExternalStore(subscribeNeural, getNeuralState);
-  const isNeural = cox.voiceEngine === 'neural';
-  const neuralOnDisk = neural.status === 'downloaded' || neural.status === 'loading' || neural.status === 'ready';
-
-  // Re-render the phrase bank whenever what it depends on changes (already-rendered phrases are skipped).
-  useEffect(() => {
-    if (isNeural && neuralOnDisk) prewarmNeural(cox);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isNeural, neuralOnDisk, cox.neuralVoiceId, cox.voiceRate, cox.personality, cox.style]);
-
-  const chooseEngine = (engine: CoxswainSettings['voiceEngine']) => {
-    set({ voiceEngine: engine });
-    if (engine === 'neural' && neural.status === 'absent') void downloadNeural();
-  };
 
   const preview = () => {
     const lines = sampleCalls(coxFor(null, cox).personality);
@@ -60,9 +44,7 @@ export default function CoxswainSettingsScreen() {
     const call = { id: `preview-${Date.now()}`, elapsedMs: 0, text, category: 'motivation' as const, priority: 2 as const };
     const s = { ...cox, voiceEnabled: true, enabled: true };
     voice.stop();
-    // Preview waits for the neural voice instead of using the in-workout 1.5 s fallback deadline.
-    if (isNeural && neuralOnDisk) void speakNeural(text, s, null).then((ok) => ok || voice.speak(call, { ...s, voiceEngine: 'system' }));
-    else voice.speak(call, s);
+    voice.speak(call, s);
   };
 
   // shortcut: plain substring filter capped at 40 rows; upgrade to a sectioned picker if voice lists get unwieldy.
@@ -164,35 +146,9 @@ export default function CoxswainSettingsScreen() {
 
       <SectionTitle>Voice</SectionTitle>
       <Card>
-        <Text size="sm" tone="dim">
-          Voice engine
-        </Text>
-        <Segmented
-          value={cox.voiceEngine}
-          onChange={chooseEngine}
-          options={[
-            { value: 'system', label: 'System' },
-            { value: 'neural', label: 'Neural' },
-          ]}
-        />
-        <Text size="xs" tone="faint">
-          Neural is a more natural voice (KittenTTS) that runs on your phone, offline after a one-time ~{NEURAL_DOWNLOAD_MB} MB download.
-        </Text>
-        {isNeural ? (
-          <>
-            <NeuralStatusLine state={neural} />
-            {neural.status === 'absent' || neural.status === 'error' ? (
-              <Button title={`${neural.status === 'error' ? 'Retry download' : 'Download'} (~${NEURAL_DOWNLOAD_MB} MB)`} variant="secondary" onPress={() => void downloadNeural()} />
-            ) : null}
-            {NEURAL_VOICES.map((v) => (
-              <VoiceOption key={v.id} label={v.name} sub={v.sub} selected={neuralVoice(cox.neuralVoiceId).id === v.id} onPress={() => set({ neuralVoiceId: v.id })} color={t.accent} />
-            ))}
-          </>
-        ) : null}
-        <Divider />
         <Row
           label="Lower music while the coxswain speaks"
-          hint="System voice: iOS lowers other audio; Android depends on the speech engine. The on-device neural voice cannot lower music yet and plays over it."
+          hint="iOS lowers other audio; Android depends on the speech engine."
           right={<Toggle value={wantsDuck(cox)} onChange={(v) => set({ duckMusic: v })} />}
         />
         <Divider />
@@ -202,7 +158,7 @@ export default function CoxswainSettingsScreen() {
         <Button title="Preview" variant="secondary" onPress={preview} />
         <Divider />
         <Text size="sm" tone="dim">
-          {isNeural ? 'System voice (fallback)' : 'Voice'}: <Text weight="700">{cox.voiceId ? (currentVoice?.name ?? cox.voiceId) : 'System default'}</Text>
+          Voice: <Text weight="700">{cox.voiceId ? (currentVoice?.name ?? cox.voiceId) : 'System default'}</Text>
         </Text>
         {voices === null ? (
           <Text tone="faint" size="sm">
@@ -223,23 +179,6 @@ export default function CoxswainSettingsScreen() {
         )}
       </Card>
     </Screen>
-  );
-}
-
-function NeuralStatusLine({ state }: { state: NeuralState }) {
-  const text = {
-    unsupported: 'Not available in this build; the system voice is used. Update the app to enable it.',
-    absent: 'Not downloaded yet; the system voice is used until it is.',
-    downloading: `Downloading… ${Math.round(state.progress * 100)}% of ~${NEURAL_DOWNLOAD_MB} MB`,
-    downloaded: `Downloaded (~${NEURAL_DOWNLOAD_MB} MB). Loads when a workout starts.`,
-    loading: 'Loading voice model…',
-    ready: state.total > 0 && state.rendered < state.total ? `Ready. Preparing phrases ${state.rendered}/${state.total}…` : 'Ready.',
-    error: 'Download or load failed; the system voice is used.',
-  }[state.status];
-  return (
-    <Text size="sm" tone="dim" accessibilityLiveRegion="polite">
-      {text}
-    </Text>
   );
 }
 
