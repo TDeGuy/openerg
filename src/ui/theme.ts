@@ -32,7 +32,7 @@ export const radius = { sm: 8, md: 12, lg: 18, pill: 999 } as const;
 export const font = {
   /** Tabular numerals for live metrics. */
   metric: { fontVariant: ['tabular-nums'] as 'tabular-nums'[], fontWeight: '700' as const },
-  size: { xs: 11, sm: 13, md: 15, lg: 18, xl: 24, xxl: 34, huge: 56 },
+  size: { xs: 12, sm: 13, md: 15, lg: 18, xl: 24, xxl: 34, huge: 56 },
 };
 
 /** Glacier Pulse: indigo-black, ice blue and violet. The default theme. */

@@ -33,6 +33,12 @@ export interface ForceCurveChartProps {
 const PAD_L = 42;
 const PAD_R = 10;
 const PAD_T = 10;
+
+/** Peak force and its position, for a legend when several curves share one chart. */
+function peakText(values: readonly number[], unit: 'N' | 'kgf' | 'lbf'): string {
+  const i = argMax(values as number[]);
+  return `${convertForce(values[i], unit).toFixed(0)} ${unit} @ ${Math.round((i / Math.max(1, values.length - 1)) * 100)}%`;
+}
 const PAD_B = 22;
 
 export function ForceCurveChart({ curves, band, unit = 'N', height = 190, showLegend = true }: ForceCurveChartProps) {
@@ -79,6 +85,7 @@ export function ForceCurveChart({ curves, band, unit = 'N', height = 190, showLe
               <View style={{ width: 10, height: 3, borderRadius: 2, backgroundColor: c.color, opacity: c.dashed ? 0.6 : 1 }} />
               <Text size="xs" tone="dim">
                 {c.label}
+                {curves.length > 1 && c.peak && c.values.length > 1 ? ` · ${peakText(c.values, unit)}` : ''}
               </Text>
             </View>
           ))}
@@ -98,13 +105,13 @@ export function ForceCurveChart({ curves, band, unit = 'N', height = 190, showLe
             {geo.ticks.map((v) => (
               <G key={v}>
                 <Line x1={PAD_L} x2={width - PAD_R} y1={geo.sy(v)} y2={geo.sy(v)} stroke={t.border} strokeWidth={0.5} />
-                <SvgText x={PAD_L - 6} y={geo.sy(v) + 4} fontSize={font.size.xs - 1} fill={t.textFaint} textAnchor="end">
+                <SvgText fontFamily="sans-serif" x={PAD_L - 6} y={geo.sy(v) + 4} fontSize={font.size.xs - 1} fill={t.textFaint} textAnchor="end">
                   {v.toFixed(0)}
                 </SvgText>
               </G>
             ))}
             {[0, 0.25, 0.5, 0.75, 1].map((f) => (
-              <SvgText
+              <SvgText fontFamily="sans-serif"
                 key={f}
                 x={geo.sx(f)}
                 y={height - 6}
@@ -133,15 +140,15 @@ export function ForceCurveChart({ curves, band, unit = 'N', height = 190, showLe
                   {l.peak ? (
                     <G>
                       <Circle cx={l.peak.x} cy={l.peak.y} r={4.5} fill={c.color} stroke={t.surface} strokeWidth={1.5} />
-                      <SvgText
+                      {geo.lines.length <= 1 ? <SvgText fontFamily="sans-serif"
                         x={Math.min(width - PAD_R - 2, Math.max(PAD_L + 2, l.peak.x))}
-                        y={Math.max(PAD_T + 10, l.peak.y - 8)}
+                        y={geo.lines.length > 1 ? PAD_T + 10 + i * 15 : Math.max(PAD_T + 10, l.peak.y - 8)}
                         fontSize={font.size.xs}
                         fill={c.color}
                         fontWeight="700"
                         textAnchor="middle">
                         {`${l.peak.v.toFixed(0)} ${unit} @ ${Math.round(l.peak.pos * 100)}%`}
-                      </SvgText>
+                      </SvgText> : null}
                     </G>
                   ) : null}
                 </G>

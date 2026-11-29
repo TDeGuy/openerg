@@ -221,13 +221,13 @@ export function LineChart({
             {geo.lt.map((v) => (
               <G key={`l${v}`}>
                 <Line x1={padL} x2={width - padR} y1={geo.syL(v)} y2={geo.syL(v)} stroke={t.border} strokeWidth={0.5} />
-                <SvgText x={padL - 6} y={geo.syL(v) + 4} fontSize={font.size.xs - 1} fill={t.textFaint} textAnchor="end">
+                <SvgText fontFamily="sans-serif" x={padL - 6} y={geo.syL(v) + 4} fontSize={font.size.xs - 1} fill={t.textFaint} textAnchor="end">
                   {lFmt(v)}
                 </SvgText>
               </G>
             ))}
             {geo.rt.map((v) => (
-              <SvgText
+              <SvgText fontFamily="sans-serif"
                 key={`r${v}`}
                 x={width - padR + 6}
                 y={geo.syR(v) + 4}
@@ -238,7 +238,7 @@ export function LineChart({
               </SvgText>
             ))}
             {geo.xt.map((v) => (
-              <SvgText
+              <SvgText fontFamily="sans-serif"
                 key={`x${v}`}
                 x={geo.sx(v)}
                 y={height - 6}
@@ -263,7 +263,7 @@ export function LineChart({
                     strokeDasharray="4 4"
                   />
                   {r.label ? (
-                    <SvgText x={width - padR - 4} y={y - 4} fontSize={font.size.xs - 1} fill={r.color ?? t.textDim} textAnchor="end">
+                    <SvgText fontFamily="sans-serif" x={width - padR - 4} y={y - 4} fontSize={font.size.xs - 1} fill={r.color ?? t.textDim} textAnchor="end">
                       {r.label}
                     </SvgText>
                   ) : null}

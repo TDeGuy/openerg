@@ -83,7 +83,7 @@ export const ForceCurveChart = memo(function ForceCurveChart({
       {geo.grid.map((g) => (
         <React.Fragment key={g.y}>
           <Line x1={PAD_L} x2={w} y1={g.y} y2={g.y} stroke={t.border} strokeDasharray="3 5" />
-          <SvgText x={PAD_L - 4} y={g.y + 4} fontSize={10} fill={t.textFaint} textAnchor="end">
+          <SvgText fontFamily="sans-serif" x={PAD_L - 4} y={Math.max(g.y + 4, 10)} fontSize={10} fill={t.textFaint} textAnchor="end">
             {g.label}
           </SvgText>
         </React.Fragment>
@@ -97,7 +97,7 @@ export const ForceCurveChart = memo(function ForceCurveChart({
       {geo.peakPt ? (
         <>
           <Circle cx={geo.peakPt.x} cy={geo.peakPt.y} r={5} fill={t.force} stroke={t.surface} strokeWidth={2} />
-          <SvgText
+          <SvgText fontFamily="sans-serif"
             x={Math.min(w - 4, Math.max(PAD_L + 4, geo.peakPt.x))}
             y={Math.max(12, geo.peakPt.y - 10)}
             fontSize={12}
@@ -121,7 +121,7 @@ function OverlayChip({ label, color, dash, on, onPress }: { label: string; color
       accessibilityLabel={`${label} overlay`}
       hitSlop={8}
       onPress={onPress}
-      style={{ flexDirection: 'row', alignItems: 'center', gap: 4, opacity: on ? 1 : 0.4 }}>
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 4, opacity: on ? 1 : 0.6 }}>
       <Svg width={16} height={6}>
         <Line x1={0} x2={16} y1={3} y2={3} stroke={color} strokeWidth={2} strokeDasharray={dash} />
       </Svg>
