@@ -57,8 +57,12 @@ export default function SettingsScreen() {
         <Divider />
         <Row label="Auto reconnect" hint="Reconnect to the last PM5 if the link drops" right={<Toggle value={settings.autoReconnect} onChange={(v) => update({ autoReconnect: v })} />} />
         <Divider />
-        <Row label="Use simulator" hint="Built-in PM5 simulator instead of Bluetooth" right={<Toggle value={settings.useSimulator} onChange={(v) => update({ useSimulator: v })} />} />
-        <Divider />
+        {__DEV__ ? (
+          <>
+            <Row label="Use simulator" hint="Built-in PM5 simulator instead of Bluetooth" right={<Toggle value={settings.useSimulator} onChange={(v) => update({ useSimulator: v })} />} />
+            <Divider />
+          </>
+        ) : null}
         <Row label="Pace boat" hint="Show the target / ghost boat on the live screen" right={<Toggle value={settings.showPaceBoat} onChange={(v) => update({ showPaceBoat: v })} />} />
       </Card>
 
@@ -114,6 +118,9 @@ export default function SettingsScreen() {
         </Text>
         <Text size="xs" tone="faint">
           Not affiliated with Concept2. PM5, RowErg, SkiErg and BikeErg are trademarks of Concept2.
+        </Text>
+        <Text size="xs" tone="faint">
+          Training information only, not medical advice. Privacy policy: tdeguy.github.io/openerg/privacy.html. Open-source licences: github.com/TDeGuy/openerg/blob/main/THIRD_PARTY_LICENSES.md
         </Text>
       </Card>
     </Screen>
