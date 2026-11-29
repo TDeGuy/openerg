@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpenErg privacy policy</title>
+<style>
+  body { font-family: system-ui, sans-serif; line-height: 1.55; max-width: 44rem; margin: 2rem auto; padding: 0 1rem; color: #1b1f24; }
+  h1 { font-size: 1.6rem; } h2 { font-size: 1.15rem; margin-top: 1.6rem; }
+  @media (prefers-color-scheme: dark) { body { background: #0d1117; color: #e6edf3; } a { color: #7aa7ff; } }
+</style>
+</head>
+<body>
+<h1>OpenErg privacy policy</h1>
+<p>Last updated: 29 November 2026</p>
+
+<p>OpenErg is a free Android app for the Concept2 PM5 monitor. This policy explains what the app does with your data.
+The app has no accounts, no ads, no analytics and no tracking. The developer does not run a server that receives your data.</p>
+
+<h2>What stays on your phone</h2>
+<p>Your workouts, stroke data, settings, custom workouts and layouts are stored on your phone only. The app does not send them to the developer.
+You can export files or make a backup. A backup is a file you save where you choose. It never contains your login tokens or client secrets.</p>
+
+<h2>Bluetooth</h2>
+<p>The app uses Bluetooth to connect to your PM5 and to an optional heart-rate strap. It reads rowing data from these devices while you use the app.
+Bluetooth data stays on your phone unless you choose to upload a workout (see below).
+The app asks for Bluetooth permission. On Android 11 and older, it also asks for location permission, because Android requires it for Bluetooth scans on those versions. On Android 12 and newer, the app does not use location.</p>
+
+<h2>Uploads to Strava and Concept2 Logbook (optional)</h2>
+<p>You can connect Strava or the Concept2 Logbook with your own API application. You enter the client ID and client secret. The app keeps them, together with the login tokens, in the secure storage of your phone (Android Keystore).
+Each upload starts only when you choose it, or when you set an upload mode to "Always upload" for that service.
+An upload sends the workout file for that workout to the service you chose. Strava and Concept2 handle that data under their own terms and privacy policies.
+Strava data is used only to upload workouts. The app does not read or store Strava activity data for any other purpose.</p>
+<p>To stop uploads, open Settings, then Connected services, and disconnect the service. For Strava, the app asks Strava to revoke its access, then removes the stored tokens from your phone. For Concept2, the app removes the stored tokens from your phone. To revoke Concept2 access fully, remove the app in your Concept2 account settings.</p>
+
+<h2>Voice coach (optional)</h2>
+<p>The spoken coach can use an on-device voice model. The app downloads the model once from the sherpa-onnx release page on GitHub. The download request reaches GitHub, which can see your IP address, as with any download. The voice then runs on your phone.</p>
+
+<h2>Permissions the app asks for</h2>
+<ul>
+  <li>Bluetooth scan and connect: to find and talk to your PM5 and heart-rate strap.</li>
+  <li>Location (Android 11 and older only): required by Android for Bluetooth scans on those versions.</li>
+  <li>Background Bluetooth: lets the connection to your PM5 continue while the app is in the background. The app can also keep the screen awake while you row.</li>
+  <li>Internet: for Strava and Concept2 sign-in and uploads, and for the one-time voice model download.</li>
+</ul>
+
+<h2>Deleting your data</h2>
+<p>Use Settings, Data and backup, and choose delete. Uninstalling the app also removes its data from your phone.
+If you connected Strava or Concept2, disconnect them first so the stored tokens are removed.
+Workouts you uploaded remain in Strava or the Concept2 Logbook. Delete them in those services.</p>
+
+<h2>Children</h2>
+<p>OpenErg is not made for children under 13. Do not give personal data to the app about a child.</p>
+
+<h2>Health information</h2>
+<p>OpenErg shows heart rate and training figures. It is not medical advice. See the notice in the app.</p>
+
+<h2>Changes and contact</h2>
+<p>If this policy changes, the new version appears here and the date above changes. For questions, open an issue at
+<a href="https://github.com/TDeGuy/openerg/issues">github.com/TDeGuy/openerg/issues</a>.</p>
+</body>
+</html>
