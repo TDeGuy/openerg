@@ -26,7 +26,7 @@ export default function TabsLayout() {
         tabBarInactiveTintColor: t.textFaint,
         tabBarStyle: { backgroundColor: t.surface, borderTopColor: t.border, borderTopWidth: 1, paddingBottom: bottom, elevation: 0 },
         tabBarIndicatorStyle: { height: 0 },
-        tabBarLabelStyle: { fontSize: 11, fontWeight: '600', textTransform: 'none', margin: 0 },
+        tabBarLabelStyle: { fontSize: 12, fontWeight: '600', textTransform: 'none', margin: 0 },
         tabBarItemStyle: { paddingVertical: 6, paddingHorizontal: 0 },
         tabBarPressColor: 'transparent',
         sceneStyle: { backgroundColor: t.bg },

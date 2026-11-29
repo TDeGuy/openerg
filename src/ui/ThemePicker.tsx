@@ -32,11 +32,11 @@ export function ThemePicker({ value, onChange }: { value: string; onChange: (id:
             }}>
             <View style={{ flexDirection: 'row', gap: 6 }}>
               <View style={{ flex: 1, backgroundColor: p.surface, borderRadius: radius.sm, borderWidth: 1, borderColor: p.border, padding: 6 }}>
-                <RNText style={{ color: p.textFaint, fontSize: 8, fontWeight: '700' }}>SPLIT</RNText>
+                <RNText style={{ color: p.textFaint, fontSize: 11, fontWeight: '700' }}>SPLIT</RNText>
                 <RNText style={[font.metric, { color: p.text, fontSize: 20 }]}>1:47.2</RNText>
               </View>
               <View style={{ backgroundColor: p.surface, borderRadius: radius.sm, borderWidth: 1, borderColor: p.border, padding: 6 }}>
-                <RNText style={{ color: p.textFaint, fontSize: 8, fontWeight: '700' }}>RATE</RNText>
+                <RNText style={{ color: p.textFaint, fontSize: 11, fontWeight: '700' }}>RATE</RNText>
                 <RNText style={[font.metric, { color: p.text, fontSize: 20 }]}>28</RNText>
               </View>
             </View>
@@ -48,7 +48,7 @@ export function ThemePicker({ value, onChange }: { value: string; onChange: (id:
             </View>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
               <View style={{ backgroundColor: p.accent, borderRadius: radius.pill, paddingHorizontal: 8, paddingVertical: 2 }}>
-                <RNText style={{ color: p.accentText, fontSize: 9, fontWeight: '800' }}>Row</RNText>
+                <RNText style={{ color: p.accentText, fontSize: 11, fontWeight: '800' }}>Row</RNText>
               </View>
               {p.zones.map((z, i) => (
                 <View key={i} style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: z }} />
