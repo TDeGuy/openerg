@@ -228,13 +228,15 @@ export default function ConnectScreen() {
           </Card>
         ) : null}
 
-        <Card>
-          <Row
-            label="Use simulator (no erg needed)"
-            hint="A built-in virtual PM5 that rows by itself — great for trying the app."
-            right={<Toggle value={useSimulator} onChange={(v) => void toggleSimulator(v)} />}
-          />
-        </Card>
+        {__DEV__ ? (
+          <Card>
+            <Row
+              label="Use simulator (no erg needed)"
+              hint="A built-in virtual PM5 that rows by itself — great for trying the app."
+              right={<Toggle value={useSimulator} onChange={(v) => void toggleSimulator(v)} />}
+            />
+          </Card>
+        ) : null}
 
         {connected && dev ? (
           <Card>
