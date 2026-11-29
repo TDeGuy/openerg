@@ -149,6 +149,9 @@ export function ForceSection({ record }: { record: WorkoutRecord }) {
             { label: 'Smoothness', value: session.avgSmoothness.toFixed(2) },
           ]}
         />
+        <Text size="xs" tone="faint">
+          Consistency: how alike your strokes are. Fullness: how much of the drive's force area you used. Smoothness: how even the curve is (1 is perfect).
+        </Text>
       </Card>
 
       <Card>
