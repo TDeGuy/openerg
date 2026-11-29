@@ -128,6 +128,7 @@ function ServiceCard({ service }: { service: UploadService }) {
 
 export default function ServicesScreen() {
   const load = useIntegrations((s) => s.load);
+  const loaded = useIntegrations((s) => s.loaded);
   useEffect(() => {
     void load();
   }, [load]);
@@ -137,8 +138,9 @@ export default function ServicesScreen() {
       <Text size="sm" tone="dim">
         Uploads need your own API application on each service. Credentials and tokens stay on this phone, and nothing is sent until you connect and upload.
       </Text>
-      <ServiceCard service="strava" />
-      <ServiceCard service="concept2" />
+      {/* Cards wait for the saved state: a change made earlier would overwrite saved tokens. */}
+      {loaded && <ServiceCard service="strava" />}
+      {loaded && <ServiceCard service="concept2" />}
     </Screen>
   );
 }

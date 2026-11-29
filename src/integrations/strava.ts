@@ -33,12 +33,14 @@ export async function stravaRefresh(id: string, secret: string, refreshToken: st
   return toTokens(await postForm(`${API}/oauth/token`, { client_id: id, client_secret: secret, grant_type: 'refresh_token', refresh_token: refreshToken }));
 }
 
+/** Throws unless Strava confirms the revoke. 401 means Strava no longer knows the token, so access is already gone. */
 export async function stravaRevoke(id: string, secret: string, token: string): Promise<void> {
-  await fetch(`${API}/oauth/revoke`, {
+  const res = await fetch(`${API}/oauth/revoke`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded', Authorization: `Basic ${btoa(`${id}:${secret}`)}` },
     body: formBody({ token }),
-  }).catch(() => undefined);
+  });
+  if (!res.ok && res.status !== 401) throw new Error(`Strava did not confirm the revoke (${res.status}).`);
 }
 
 const SPORT: Record<MachineType, string> = { rower: 'Rowing', skierg: 'NordicSki', bikeerg: 'VirtualRide' };
