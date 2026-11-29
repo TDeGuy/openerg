@@ -2,7 +2,7 @@
   "expo": {
     "name": "OpenErg",
     "slug": "openerg",
-    "version": "0.3.6",
+    "version": "0.3.7",
     "orientation": "default",
     "icon": "./assets/images/icon.png",
     "scheme": "openerg",
@@ -37,7 +37,7 @@
         "android.permission.BLUETOOTH",
         "android.permission.BLUETOOTH_ADMIN"
       ],
-      "versionCode": 13
+      "versionCode": 14
     },
     "web": {
       "output": "single",
