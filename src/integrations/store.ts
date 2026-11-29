@@ -1,7 +1,6 @@
 /**
  * API credentials, OAuth tokens and per-workout upload status.
- * shortcut: tokens and client secrets live in app-private storage (the SQLite kv store), not the OS
- * keystore, because expo-secure-store is a native dependency; upgrade when a dev build can take it.
+ * Client secrets and tokens live in the OS keystore (secrets.ts). Everything else lives in the SQLite kv store.
  * Kept out of AppSettings so backups never contain secrets.
  */
 import { create } from 'zustand';
@@ -9,9 +8,12 @@ import { create } from 'zustand';
 import type { UploadService } from '@/core/types';
 import { kv } from '@/storage/kv';
 import type { C2Env } from './concept2';
+import { getSecret, setSecret } from './secrets';
 import type { Tokens } from './oauth';
 
 const KEY = 'openerg.integrations.v1';
+const SERVICES: UploadService[] = ['strava', 'concept2'];
+const secretKey = (s: UploadService) => `openerg.${s}.auth.v1`;
 
 export interface ServiceAuth {
   clientId: string;
@@ -49,8 +51,27 @@ interface Store extends Persisted {
   setBusy(key: string, on: boolean): void;
 }
 
-const empty = (): ServiceAuth => ({ clientId: '', clientSecret: '', tokens: null });
+type Secret = Pick<ServiceAuth, 'clientSecret' | 'tokens'>;
+const emptySecret = (): Secret => ({ clientSecret: '', tokens: null });
+const empty = (): ServiceAuth => ({ clientId: '', ...emptySecret() });
 let loading: Promise<void> | null = null;
+
+async function readSecret(s: UploadService): Promise<Secret> {
+  try {
+    const raw = await getSecret(secretKey(s));
+    return raw ? { ...emptySecret(), ...(JSON.parse(raw) as Partial<Secret>) } : emptySecret();
+  } catch {
+    return emptySecret();
+  }
+}
+
+/** Only the non-secret part goes to SQLite (and so into nothing else). */
+const publicState = (s: Persisted) => ({
+  strava: { clientId: s.strava.clientId },
+  concept2: { clientId: s.concept2.clientId },
+  c2Env: s.c2Env,
+  uploads: s.uploads,
+});
 
 export const useIntegrations = create<Store>()((set, get) => ({
   strava: empty(),
@@ -67,10 +88,29 @@ export const useIntegrations = create<Store>()((set, get) => ({
       try {
         const raw = await kv.getItem(KEY);
         if (raw) {
-          const p = JSON.parse(raw) as Partial<Persisted>;
+          const p = JSON.parse(raw) as Partial<Persisted & Record<UploadService, Partial<Secret>>>;
+          // Older builds kept secrets in SQLite. Move them to the keystore, then remove them from SQLite.
+          const legacy = SERVICES.filter((s) => p[s] && ('clientSecret' in p[s] || 'tokens' in p[s]));
+          let moveFailed = false;
+          if (legacy.length) {
+            try {
+              for (const s of legacy) {
+                const old = p[s] as Partial<Secret>;
+                await setSecret(secretKey(s), JSON.stringify({ clientSecret: old.clientSecret ?? '', tokens: old.tokens ?? null }));
+              }
+              await kv.setItem(KEY, JSON.stringify(publicState({ ...get(), ...p } as Persisted)));
+            } catch {
+              moveFailed = true; // keep the secrets in SQLite for the next launch
+            }
+          }
+          const secrets = {} as Record<UploadService, Secret>;
+          for (const s of SERVICES) {
+            const old = p[s] as Partial<Secret> | undefined;
+            secrets[s] = moveFailed && legacy.includes(s) ? { ...emptySecret(), ...old } : await readSecret(s);
+          }
           set({
-            strava: { ...empty(), ...p.strava },
-            concept2: { ...empty(), ...p.concept2 },
+            strava: { clientId: p.strava?.clientId ?? '', ...secrets.strava },
+            concept2: { clientId: p.concept2?.clientId ?? '', ...secrets.concept2 },
             c2Env: p.c2Env === 'production' ? 'production' : 'dev',
             uploads: p.uploads ?? {},
           });
@@ -84,8 +124,13 @@ export const useIntegrations = create<Store>()((set, get) => ({
   },
   patch(p) {
     set(p);
-    const { strava, concept2, c2Env, uploads } = get();
-    void kv.setItem(KEY, JSON.stringify({ strava, concept2, c2Env, uploads }));
+    const s = get();
+    void kv.setItem(KEY, JSON.stringify(publicState(s)));
+    for (const sv of SERVICES) {
+      if (!p[sv]) continue;
+      const secret: Secret = { clientSecret: s[sv].clientSecret, tokens: s[sv].tokens };
+      void setSecret(secretKey(sv), JSON.stringify(secret)).catch(() => undefined);
+    }
   },
   setBusy(key, on) {
     const busy = { ...get().busy };

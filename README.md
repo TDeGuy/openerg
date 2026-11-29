@@ -124,4 +124,15 @@ Concept2 Logbook upload is not finished (see above).
 
 OpenErg is licensed under GPL-3.0. See [LICENSE](LICENSE).
 
+Dependency licences are indexed in [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
+
+## Privacy policy
+
+The policy is in [docs/privacy.html](docs/privacy.html). To publish it, open the repository Settings, then Pages,
+and choose the `main` branch with the `/docs` folder. The policy then appears at `https://tdeguy.github.io/openerg/privacy.html`,
+which is the link the app and the Play Console use.
+
+The Android app bundles the sherpa-onnx speech engine, which links espeak-ng (GPL-3.0). That is why the app,
+as distributed, is GPL-3.0.
+
 OpenErg is not affiliated with Concept2. PM5, RowErg, SkiErg and BikeErg are trademarks of Concept2.
