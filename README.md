@@ -124,7 +124,4 @@ Concept2 Logbook upload is not finished (see above).
 
 OpenErg is licensed under GPL-3.0. See [LICENSE](LICENSE).
 
-The Android app bundles the sherpa-onnx speech engine, which links espeak-ng (GPL-3.0). That is why the app,
-as distributed, is GPL-3.0.
-
 OpenErg is not affiliated with Concept2. PM5, RowErg, SkiErg and BikeErg are trademarks of Concept2.
