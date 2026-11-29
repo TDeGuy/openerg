@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { SplitSummary, StrokeSample, WorkoutRecord } from '@/core/types';
 import { buildC2Result, c2Date, c2Post, c2Refresh, weightClass } from '../concept2';
 import { freshTokens, parseRedirect } from '../oauth';
-import { stravaFields, stravaRefresh, stravaUpload } from '../strava';
+import { stravaFields, stravaRefresh, stravaRevoke, stravaUpload } from '../strava';
 
 const stroke = (n: number, t: number, d: number, i = 0): StrokeSample =>
   ({ strokeNumber: n, elapsedMs: t, distanceM: d, paceMsPer500: 120_000, watts: 200, strokeRate: 24.4, heartRate: 150, intervalCount: i, forceCurve: [] }) as unknown as StrokeSample;
@@ -93,5 +93,20 @@ describe('tokens', () => {
     expect(parseRedirect('openerg://oauth/strava?state=s1&code=abc&scope=activity:write', 's1')).toBe('abc');
     expect(() => parseRedirect('openerg://oauth/strava?error=access_denied', 's1')).toThrow(/denied/);
     expect(() => parseRedirect('openerg://oauth/strava?state=other&code=abc', 's1')).toThrow(/did not match/);
+  });
+});
+
+describe('strava revoke', () => {
+  it('throws when Strava answers with an error, so the disconnect warning shows', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('', { status: 500 })));
+    await expect(stravaRevoke('1', 's', 't')).rejects.toThrow(/500/);
+  });
+  it('treats 401 as already revoked', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('', { status: 401 })));
+    await expect(stravaRevoke('1', 's', 't')).resolves.toBeUndefined();
+  });
+  it('passes a network failure through', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('network down'); }));
+    await expect(stravaRevoke('1', 's', 't')).rejects.toThrow('network down');
   });
 });
