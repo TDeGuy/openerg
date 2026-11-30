@@ -1,0 +1,45 @@
+name: Commit identity
+
+on:
+  pull_request:
+
+jobs:
+  commit-identity:
+    name: commit-identity
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check commit authors and trailers
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -u
+          bad=0
+          for sha in $(git rev-list --reverse "$BASE_SHA..$HEAD_SHA"); do
+            author="$(git log -1 --format='%an <%ae>' "$sha")"
+            committer="$(git log -1 --format='%cn <%ce>' "$sha")"
+            msg="$(git log -1 --format='%B' "$sha")"
+
+            if ! printf '%s' "$author" | grep -qiE '^TDeGuy <(193293412\+TDeGuy@users\.noreply\.github\.com|tydeguy@outlook\.com)>$'; then
+              echo "::error::$sha author is not TDeGuy: $author"; bad=1
+            fi
+            if ! printf '%s' "$committer" | grep -qiE '^(TDeGuy <(193293412\+TDeGuy@users\.noreply\.github\.com|tydeguy@outlook\.com)>|GitHub <noreply@github\.com>)$'; then
+              echo "::error::$sha committer is not TDeGuy or GitHub: $committer"; bad=1
+            fi
+            if printf '%s\n' "$author" "$committer" | grep -qiE 'claude|anthropic'; then
+              echo "::error::$sha names Claude or Anthropic as author or committer"; bad=1
+            fi
+            if printf '%s\n' "$msg" | grep -iE '^(co-authored-by|claude-session):' | grep -qiE 'claude|anthropic'; then
+              echo "::error::$sha has a Claude co-author or session trailer"; bad=1
+            fi
+          done
+          if [ "$bad" -ne 0 ]; then
+            echo "Commit identity check failed. Commits must be by TDeGuy with no Claude trailers."
+            exit 1
+          fi
+          echo "All commits in the pull request are by TDeGuy with no Claude trailers."
