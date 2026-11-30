@@ -128,8 +128,7 @@ Dependency licences are indexed in [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSE
 
 ## Privacy policy
 
-The policy is in [docs/privacy.html](docs/privacy.html). To publish it, open the repository Settings, then Pages,
-and choose the `main` branch with the `/docs` folder. The policy then appears at `https://tdeguy.github.io/openerg/privacy.html`,
+The policy is in [docs/privacy.html](docs/privacy.html). It is published at `https://tdeguy.github.io/openerg/privacy.html`,
 which is the link the app and the Play Console use.
 
 OpenErg is GPL-3.0 by choice. The app no longer bundles a speech engine.
