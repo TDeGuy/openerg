@@ -19,7 +19,7 @@ import { BarChart, LineChart, type LineSeries } from '@/components/charts';
 import type { MachineType, PersonalRecord, WorkoutListItem } from '@/core/types';
 import { formatDistance, formatDuration, formatPace, paceUnit } from '@/core/units';
 import { listWorkouts, useDbVersion } from '@/storage/db';
-import { Button, Card, EmptyState, Screen, SectionTitle, Segmented, Text } from '@/ui/kit';
+import { Button, Card, EmptyState, Screen, ScreenTitle, SectionTitle, Segmented, Text } from '@/ui/kit';
 import { spacing, useTheme } from '@/ui/theme';
 
 const km = (m: number) => (m >= 100000 ? `${Math.round(m / 1000)}k` : m >= 1000 ? `${(m / 1000).toFixed(1)}k` : `${Math.round(m)}`);
@@ -30,6 +30,7 @@ export default function TrendsScreen() {
   const [items, setItems] = useState<WorkoutListItem[] | null>(null);
   const [period, setPeriod] = useState<'week' | 'month'>('week');
   const [machine, setMachine] = useState<MachineType>('rower');
+  const [volume, setVolume] = useState<'metres' | 'time'>('metres');
   const [event, setEvent] = useState<string | null>(null);
 
   useEffect(() => {
@@ -59,8 +60,8 @@ export default function TrendsScreen() {
     [points, period, t.accent],
   );
   const timeBars = useMemo(
-    () => points.map((p) => ({ label: formatShortDate(p.periodStart, period), value: p.durationMs / 60000, color: t.rate })),
-    [points, period, t.rate],
+    () => points.map((p) => ({ label: formatShortDate(p.periodStart, period), value: p.durationMs / 60000, color: t.accent })),
+    [points, period, t.accent],
   );
   const perfSeries = useMemo<LineSeries[]>(() => {
     // Watts are a fixed function of pace (2.80 / pace³), so a second line would only repeat this one.
@@ -91,9 +92,7 @@ export default function TrendsScreen() {
 
   return (
     <Screen>
-      <Text size="xxl" weight="700">
-        Trends
-      </Text>
+      <ScreenTitle>Trends</ScreenTitle>
       <Segmented
         value={machine}
         onChange={setMachine}
@@ -111,25 +110,15 @@ export default function TrendsScreen() {
         />
       ) : (
         <>
-          <Card>
-            <SectionTitle>Totals</SectionTitle>
-            <StatGrid
-              items={[
-                { label: 'Lifetime', value: formatDistance(life.metres) },
-                { label: 'Time', value: formatDuration(life.durationMs, { tenths: false }) },
-                { label: 'Sessions', value: String(life.sessions) },
-                { label: 'This season', value: formatDistance(season.metres), tone: 'accent' },
-                { label: 'Season time', value: formatDuration(season.durationMs, { tenths: false }) },
-                { label: 'Season sessions', value: String(season.sessions) },
-                { label: 'Streak', value: `${streak.current}`, unit: streak.current === 1 ? 'day' : 'days', tone: streak.current > 0 ? 'good' : 'default' },
-                { label: 'Longest streak', value: `${streak.longest}`, unit: 'days' },
-                { label: 'Calories', value: life.calories.toFixed(0), unit: 'kcal' },
-              ]}
-            />
-            <Text size="xs" tone="faint">
-              Season runs 1 May – 30 April, like the Concept2 logbook.
+          <View>
+            <Text tone="dim">This season</Text>
+            <Text size="huge" weight="800" numberOfLines={1} adjustsFontSizeToFit style={{ fontVariant: ['tabular-nums'], lineHeight: 70 }}>
+              {formatDistance(season.metres)}
             </Text>
-          </Card>
+            <Text tone="dim">
+              {`${season.sessions} ${season.sessions === 1 ? 'session' : 'sessions'}, ${formatDuration(season.durationMs, { tenths: false })} on the erg. ${streak.current > 1 ? `${streak.current} days in a row.` : `Longest streak ${streak.longest} ${streak.longest === 1 ? 'day' : 'days'}.`}`}
+            </Text>
+          </View>
 
           <Segmented
             value={period}
@@ -140,12 +129,16 @@ export default function TrendsScreen() {
             ]}
           />
           <Card>
-            <SectionTitle>Metres</SectionTitle>
-            <BarChart bars={metresBars} format={km} />
-          </Card>
-          <Card>
-            <SectionTitle>Time (minutes)</SectionTitle>
-            <BarChart bars={timeBars} format={(v) => v.toFixed(0)} />
+            <SectionTitle>Volume</SectionTitle>
+            <Segmented
+              value={volume}
+              onChange={setVolume}
+              options={[
+                { value: 'metres', label: 'Metres' },
+                { value: 'time', label: 'Minutes' },
+              ]}
+            />
+            {volume === 'metres' ? <BarChart bars={metresBars} format={km} /> : <BarChart bars={timeBars} format={(v) => v.toFixed(0)} />}
           </Card>
           <Card>
             <SectionTitle>Average pace</SectionTitle>
@@ -197,6 +190,18 @@ export default function TrendsScreen() {
               <Text tone="dim">Row a standard event (500m, 2k, 5k, 30:00 …) to track your progression.</Text>
             )}
           </Card>
+
+          <SectionTitle>All time</SectionTitle>
+          <StatGrid
+            items={[
+              { label: 'Distance', value: formatDistance(life.metres) },
+              { label: 'Time', value: formatDuration(life.durationMs, { tenths: false }) },
+              { label: 'Sessions', value: String(life.sessions) },
+            ]}
+          />
+          <Text size="sm" tone="dim">
+            A season runs from 1 May to 30 April, like the Concept2 Logbook.
+          </Text>
         </>
       )}
     </Screen>

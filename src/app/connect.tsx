@@ -11,7 +11,7 @@ import { launchWorkout, peekPendingStart, setPendingStart, subscribePendingStart
 import type { HeartRateDevice, Unsubscribe } from '@/core/types';
 import { useSession } from '@/session';
 import { useSettings } from '@/storage/settings';
-import { Button, Card, Divider, EmptyState, Row, Screen, SectionTitle, Text, Toggle } from '@/ui/kit';
+import { Button, Card, EmptyState, Row, Screen, SectionTitle, Text, Toggle } from '@/ui/kit';
 import { radius, spacing, useTheme } from '@/ui/theme';
 
 function SignalBars({ rssi }: { rssi: number | null }) {
@@ -49,18 +49,16 @@ function DeviceRow({
         flexDirection: 'row',
         alignItems: 'center',
         gap: spacing.md,
-        minHeight: 56,
+        minHeight: 64,
         paddingHorizontal: spacing.md,
         borderRadius: radius.md,
         backgroundColor: pressed ? t.surfaceAlt : t.surface,
-        borderWidth: 1,
-        borderColor: t.border,
       })}>
       <SignalBars rssi={rssi} />
       <View style={{ flex: 1 }}>
         <Text weight="700">{name}</Text>
         <Text size="sm" tone="faint">
-          {detail ?? (rssi !== null ? `${rssi} dBm` : 'signal unknown')}
+          {detail ?? (rssi === null ? 'Signal unknown' : rssi >= -70 ? 'Close by' : 'Weak signal, move closer')}
         </Text>
       </View>
       {busy ? <ActivityIndicator color={t.accent} /> : <Ionicons name="chevron-forward" size={20} color={t.textFaint} />}
@@ -210,7 +208,7 @@ export default function ConnectScreen() {
       <Stack.Screen options={{ title: 'Connect' }} />
       <Screen edges={['left', 'right', 'bottom']}>
         {pending ? (
-          <Card style={{ borderColor: t.accent }}>
+          <Card>
             <Text weight="700">Connect an erg to start your workout</Text>
             <Text size="sm" tone="dim">
               It will begin as soon as the monitor is connected.
@@ -231,8 +229,8 @@ export default function ConnectScreen() {
         {__DEV__ ? (
           <Card>
             <Row
-              label="Use simulator (no erg needed)"
-              hint="A built-in virtual PM5 that rows by itself — great for trying the app."
+              label="Use the simulator"
+              hint="A pretend PM5 that rows by itself"
               right={<Toggle value={useSimulator} onChange={(v) => void toggleSimulator(v)} />}
             />
           </Card>
@@ -245,12 +243,12 @@ export default function ConnectScreen() {
               <Text size="lg" weight="700" style={{ flex: 1 }}>
                 {dev.name}
               </Text>
-              {dev.simulated ? <Badge label="SIMULATOR" color={t.warn} /> : null}
+              {dev.simulated ? <Badge label="Simulator" color={t.warn} /> : null}
             </View>
             <Text size="sm" tone="dim">
               {[dev.serialNumber && `Serial ${dev.serialNumber}`, dev.firmwareRevision && `Firmware ${dev.firmwareRevision}`, dev.machineType]
                 .filter(Boolean)
-                .join(' · ')}
+                .join(', ')}
             </Text>
             <Button title="Disconnect" variant="secondary" onPress={() => disconnect().catch((e) => dialog('Disconnect failed', errorMessage(e)))} />
             {pending ? <Button title="Start workout" onPress={() => void afterConnect()} /> : null}
@@ -262,7 +260,7 @@ export default function ConnectScreen() {
         </SectionTitle>
 
         {prep && !prep.ok ? (
-          <Card style={{ borderColor: t.bad }}>
+          <Card>
             <View style={{ flexDirection: 'row', gap: spacing.sm, alignItems: 'center' }}>
               <Ionicons name="bluetooth" size={22} color={t.bad} />
               <Text weight="700" style={{ flex: 1 }}>
@@ -271,7 +269,7 @@ export default function ConnectScreen() {
             </View>
             <Text tone="dim">{prep.reason ?? 'Bluetooth permission was denied or the adapter is off.'}</Text>
             <Text size="sm" tone="faint">
-              Turn Bluetooth on and allow OpenErg to use “Nearby devices” (Android) or Bluetooth (iOS) in system settings. Or switch on the simulator above.
+              Turn Bluetooth on and allow OpenErg to use “Nearby devices” (Android) or Bluetooth (iOS) in system settings. 
             </Text>
             <Button title="Retry" onPress={() => void prepare()} loading={preparing} />
           </Card>
@@ -306,11 +304,10 @@ export default function ConnectScreen() {
           </>
         ) : null}
 
-        <Divider />
         <SectionTitle>Heart-rate strap</SectionTitle>
         <Card>
           <Row
-            label={hrConnected ? `Strap connected${strapBpm ? ` · ${strapBpm} bpm` : ''}` : 'No strap connected'}
+            label={hrConnected ? `Strap connected${strapBpm ? `, ${strapBpm} bpm` : ''}` : 'No strap connected'}
             hint={`${hrConnected && strapBattery !== null ? `Battery ${strapBattery}%. ` : ''}Optional. A Bluetooth chest strap or armband (standard heart-rate profile). Overrides the HR the PM5 reports.`}
             right={<Ionicons name="heart" size={22} color={hrConnected ? t.heart : t.textFaint} />}
           />
@@ -339,7 +336,7 @@ export default function ConnectScreen() {
         <Card>
           {[
             'Press any button on the PM5 to wake it.',
-            'On the main menu tap Connect — the screen shows the Bluetooth icon.',
+            'On the main menu tap Connect. The Bluetooth icon appears.',
             'Pick your PM5 above. The app connects directly; no pairing in phone settings is needed.',
             'Keep the monitor awake (it sleeps after a few idle minutes) and stay within a few metres.',
           ].map((s, i) => (

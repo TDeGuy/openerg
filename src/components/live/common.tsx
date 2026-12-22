@@ -43,7 +43,7 @@ export function IconButton({
 
 export function Badge({ label, color }: { label: string; color: string }) {
   return (
-    <View style={{ paddingHorizontal: spacing.sm, paddingVertical: 2, borderRadius: radius.pill, backgroundColor: color + '26' }}>
+    <View style={{ paddingHorizontal: spacing.sm, paddingVertical: 2, borderRadius: radius.sm, backgroundColor: color + '33' }}>
       <Text size="xs" weight="700" style={{ color }}>
         {label}
       </Text>
@@ -69,23 +69,25 @@ export function TextField({
   const t = useTheme();
   return (
     <View style={{ gap: 4 }}>
-      <Text size="xs" tone="faint" weight="700" style={{ textTransform: 'uppercase', letterSpacing: 0.6 }}>
+      <Text size="sm" tone="dim">
         {label}
       </Text>
       <TextInput
         value={value}
         onChangeText={onChangeText}
         placeholder={placeholder}
-        placeholderTextColor={t.textFaint}
+        placeholderTextColor={t.textDim}
+        selectionColor={t.accent}
         multiline={multiline}
         accessibilityLabel={label}
         style={{
-          minHeight: multiline ? 72 : 44,
+          minHeight: multiline ? 88 : 48,
           color: t.text,
           backgroundColor: t.surfaceAlt,
-          borderRadius: radius.sm,
-          borderWidth: 1,
-          borderColor: error ? t.bad : t.border,
+          borderRadius: radius.md,
+          borderWidth: 1.5,
+          borderColor: error ? t.bad : 'transparent',
+          fontFamily: font.semibold,
           paddingHorizontal: spacing.md,
           paddingVertical: spacing.sm,
           fontSize: font.size.md,

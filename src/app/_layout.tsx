@@ -1,4 +1,5 @@
 import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider, usePathname } from 'expo-router';
+import { useFonts } from 'expo-font';
 import * as ScreenOrientation from 'expo-screen-orientation';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -11,7 +12,8 @@ import { useSession } from '@/session';
 import { getWorkout } from '@/storage/db';
 import { useSettings } from '@/storage/settings';
 import { dialog, DialogHost } from '@/ui/dialog';
-import { useTheme } from '@/ui/theme';
+import { FONT_FILES } from '@/ui/fonts';
+import { font, useTheme } from '@/ui/theme';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -33,7 +35,10 @@ function LiveWatcher() {
 }
 
 export default function RootLayout() {
-  const loaded = useSettings((s) => s.loaded);
+  const settingsLoaded = useSettings((s) => s.loaded);
+  const [fontsLoaded, fontError] = useFonts(FONT_FILES);
+  // A font that will not load must not lock anyone out: the system font takes over.
+  const loaded = settingsLoaded && (fontsLoaded || !!fontError);
   const load = useSettings((s) => s.load);
   const healthAccepted = useSettings((s) => s.settings.healthNoticeAccepted);
   const t = useTheme();
@@ -50,8 +55,11 @@ export default function RootLayout() {
   useEffect(() => {
     // Portrait everywhere; the live screen switches to landscape itself. Unsupported on web.
     ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP).catch(() => {});
-    load().finally(() => SplashScreen.hideAsync().catch(() => {}));
+    void load();
   }, [load]);
+  useEffect(() => {
+    if (loaded) SplashScreen.hideAsync().catch(() => {});
+  }, [loaded]);
 
   // Workouts finished without signal go up the next time the app opens.
   useEffect(() => {
@@ -73,7 +81,7 @@ export default function RootLayout() {
           screenOptions={{
             headerStyle: { backgroundColor: t.bg },
             headerTintColor: t.text,
-            headerTitleStyle: { fontWeight: '700' },
+            headerTitleStyle: { fontFamily: font.bold, fontSize: font.size.lg },
             headerShadowVisible: false,
             contentStyle: { backgroundColor: t.bg },
             headerBackButtonDisplayMode: 'minimal',

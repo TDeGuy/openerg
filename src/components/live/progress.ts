@@ -212,9 +212,9 @@ function tileBoxes(a: Box, n: number, gap: number): Box[] {
 
 /** Label and value font sizes that fit a tile of w×h showing `chars` characters. */
 export function tileFonts(w: number, h: number, chars: number): { label: number; value: number } {
-  const label = clamp(Math.round(h * 0.14), 10, 16);
-  const byHeight = (h - label * 1.3 - 8) / 1.1;
-  const byWidth = (w - 16) / (Math.max(3, chars) * 0.62);
+  const label = clamp(Math.round(h * 0.15), 12, 18);
+  const byHeight = (h - label * 1.3 - 8) / 1.02;
+  const byWidth = (w - 16) / (Math.max(3, chars) * 0.44); // the display face is condensed: a figure is 0.42 em wide
   return { label, value: Math.max(10, Math.floor(Math.min(byHeight, byWidth))) };
 }
 

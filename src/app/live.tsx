@@ -168,7 +168,7 @@ export default function LiveScreen() {
             },
           ]),
       },
-      { text: 'Finish & save', onPress: () => void doFinish() },
+      { text: 'Finish and save', onPress: () => void doFinish() },
     ]);
   }, [discardWorkout, doFinish]);
 
@@ -260,18 +260,18 @@ export default function LiveScreen() {
   }
 
   const page = pages[Math.min(pageIdx, n - 1)];
-  const state = phase === 'paused' ? 'PAUSED' : resting ? 'REST' : waiting ? 'READY' : 'ROWING';
+  const state = phase === 'paused' ? 'Paused' : resting ? 'Resting' : waiting ? 'Ready' : 'Rowing';
   const rep = progress?.rep !== null && progress?.rep !== undefined ? repLabel(progress.rep, progress.reps) : null;
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: t.bg }} edges={['top', 'bottom', 'left', 'right']}>
       <Stack.Screen options={{ headerShown: false, gestureEnabled: false }} />
-      <View style={{ height: 48, flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.md, gap: spacing.sm }}>
-        <Text size="lg" weight="800" numberOfLines={1} style={{ flexShrink: 1 }}>
+      <View style={{ height: 52, flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.md, gap: spacing.sm }}>
+        <Text size="xl" weight="800" numberOfLines={1} style={{ flexShrink: 1 }}>
           {plan ? planTitle(plan) : 'Just Row'}
         </Text>
-        <Text size="sm" tone={state === 'ROWING' ? 'accent' : state === 'READY' ? 'faint' : 'warn'} weight="800" numberOfLines={1}>
-          {rep ? `${rep} · ${state}` : state}
+        <Text size="sm" tone={state === 'Rowing' ? 'accent' : state === 'Ready' ? 'dim' : 'warn'} weight="800" numberOfLines={1}>
+          {rep ? `${state}, ${rep}` : state}
         </Text>
         <View style={{ flex: 1, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: spacing.md }}>
           {n > 1
@@ -286,7 +286,7 @@ export default function LiveScreen() {
             color={muted ? t.textFaint : t.accent}
           />
         ) : null}
-        <Button title={saving ? 'Saving…' : 'End'} variant="danger" small loading={saving} onPress={confirmEnd} style={{ minHeight: 40, minWidth: 72 }} />
+        <Button title={saving ? 'Saving…' : 'End'} variant="secondary" small loading={saving} onPress={confirmEnd} style={{ minWidth: 80 }} />
       </View>
       <GestureDetector gesture={swipe}>
         <View
@@ -318,7 +318,7 @@ export default function LiveScreen() {
             {pmLost && !connected ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, padding: spacing.sm, borderRadius: radius.sm, backgroundColor: t.surface, borderWidth: 1, borderColor: t.bad }}>
                 <Text tone="bad" weight="700" style={{ flex: 1 }}>
-                  Lost the PM5. Tap to reconnect
+                  Lost the PM5. Your row is safe here
                 </Text>
                 <Button title="Reconnect" small onPress={reconnect} />
               </View>

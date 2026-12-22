@@ -1,5 +1,4 @@
 /** End-of-workout summary card. Loads the saved record when an id is available. */
-import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 
@@ -10,7 +9,9 @@ import { formatDistance, formatDuration, formatPace, paceUnit } from '@/core/uni
 import { eventLabel } from '@/components/analysis/helpers';
 import { UploadCard } from '@/integrations/UploadCard';
 import { getWorkout, listWorkouts } from '@/storage/db';
-import { Button, Card, Stat, Text } from '@/ui/kit';
+import { Blade } from '@/ui/Blade';
+import { bladeFor } from '@/ui/bladePattern';
+import { Button, Stat, Text } from '@/ui/kit';
 import { spacing, useTheme } from '@/ui/theme';
 
 export interface SummarySnapshot {
@@ -31,7 +32,6 @@ interface Totals {
   avgHr: number | null;
   calories: number;
   strokes: number;
-  splits: number;
 }
 
 function fromRecord(r: WorkoutRecord): Totals {
@@ -45,7 +45,6 @@ function fromRecord(r: WorkoutRecord): Totals {
     avgHr: r.avgHeartRate,
     calories: r.calories,
     strokes: r.strokeCount,
-    splits: r.splits.length,
   };
 }
 
@@ -61,7 +60,6 @@ function fromSnapshot(s: SummarySnapshot): Totals {
     avgHr: s.avgHr,
     calories: m?.calories ?? 0,
     strokes: m?.strokeCount ?? 0,
-    splits: s.splits.length,
   };
 }
 
@@ -117,49 +115,44 @@ export function SummaryCard({
 
   const s = record ? fromRecord(record) : fromSnapshot(snapshot);
   return (
-    <Card style={{ gap: spacing.md }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
-        <Ionicons name="trophy-outline" size={28} color={t.accent} />
+    <View style={{ gap: spacing.lg }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingTop: spacing.lg }}>
         <View style={{ flex: 1 }}>
-          <Text size="xl" weight="800">
-            Workout complete
+          <Text accessibilityRole="header" size="xxl" weight="800" style={{ lineHeight: 50 }}>
+            {pb.length ? 'Your best yet' : 'Easy there'}
           </Text>
-          <Text tone="dim">{s.title}</Text>
-          {pb.length ? (
-            <Text weight="700" tone="good">
-              New PB · {pb.map(eventLabel).join(", ")}
-            </Text>
-          ) : null}
+          <Text tone="dim">
+            {pb.length ? `New personal best: ${pb.map(eventLabel).join(', ')}` : s.title}
+          </Text>
         </View>
-        {loading ? <ActivityIndicator color={t.accent} /> : null}
+        {loading ? <ActivityIndicator color={t.accent} /> : <Blade {...bladeFor(record ?? { title: s.title })} width={120} />}
       </View>
-      <View style={{ flexDirection: 'row', gap: spacing.lg }}>
-        <Stat label="Time" value={formatDuration(s.elapsedMs)} size="xxl" style={{ flex: 1 }} />
+      <View style={{ flexDirection: 'row', gap: spacing.md }}>
+        <Stat label="Time" value={formatDuration(s.elapsedMs)} size="xxl" tone="accent" style={{ flex: 1 }} />
         <Stat label="Distance" value={formatDistance(s.distanceM)} size="xxl" style={{ flex: 1 }} />
       </View>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: spacing.md }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: spacing.lg }}>
         {[
-          { label: 'Avg pace', value: formatPace(s.avgPace, record?.machineType), unit: paceUnit(record?.machineType) },
-          { label: 'Avg watts', value: s.avgWatts > 0 ? String(Math.round(s.avgWatts)) : '–', unit: 'W' },
-          { label: 'Avg rate', value: s.avgRate > 0 ? String(Math.round(s.avgRate)) : '–', unit: 'spm' },
-          { label: 'Avg HR', value: s.avgHr ? String(Math.round(s.avgHr)) : '–', unit: 'bpm' },
-          { label: 'Cal', value: String(Math.round(s.calories)), unit: 'cal' },
+          { label: 'Average pace', value: formatPace(s.avgPace, record?.machineType), unit: paceUnit(record?.machineType) },
+          { label: 'Power', value: s.avgWatts > 0 ? String(Math.round(s.avgWatts)) : '–', unit: 'W' },
+          { label: 'Stroke rate', value: s.avgRate > 0 ? String(Math.round(s.avgRate)) : '–', unit: 'spm' },
+          ...(s.avgHr ? [{ label: 'Heart rate', value: String(Math.round(s.avgHr)), unit: 'bpm' }] : []),
           { label: 'Strokes', value: String(s.strokes) },
-          { label: 'Splits', value: String(s.splits) },
+          { label: 'Calories', value: String(Math.round(s.calories)) },
         ].map((x) => (
-          <Stat key={x.label} label={x.label} value={x.value} unit={x.unit} size="lg" style={{ width: '33%' }} />
+          <Stat key={x.label} label={x.label} value={x.value} unit={x.unit} size="xl" style={{ width: '33.3%' }} />
         ))}
       </View>
       {saveFailed && !workoutId ? (
         <View style={{ gap: spacing.sm }}>
           <Text tone="bad" weight="700">
-            Saving failed
+            Not saved yet
           </Text>
           <Text tone="dim" size="sm">
-            The workout is still held in memory. Retry before you leave.
+            The workout is still held in memory. Save it before you leave.
           </Text>
           <Button
-            title="Retry"
+            title="Save again"
             loading={retrying}
             onPress={() => {
               setRetrying(true);
@@ -173,8 +166,8 @@ export function SummaryCard({
         </Text>
       ) : null}
       <UploadCard workoutId={workoutId} variant="summary" />
-      {workoutId ? <Button title="View analysis" onPress={() => onViewAnalysis(workoutId)} /> : null}
+      {workoutId ? <Button title="See how it went" onPress={() => onViewAnalysis(workoutId)} /> : null}
       <Button title="Done" variant="secondary" onPress={onDone} />
-    </Card>
+    </View>
   );
 }

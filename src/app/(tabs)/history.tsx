@@ -1,18 +1,21 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, RefreshControl, SectionList, View } from 'react-native';
+import { ActivityIndicator, Pressable, RefreshControl, SectionList, StyleSheet, View } from 'react-native';
 
 import { filterWorkouts, pbEvents, type WorkoutKind } from '@/analysis';
 import { syncReference2k } from '@/analysis/reference2k';
 import { groupByMonth, formatDate, seasonStart, type MonthSection } from '@/components/analysis/helpers';
+import { IconButton } from '@/components/live/common';
 import { Badge, Field } from '@/components/analysis/ui';
 import type { MachineType, WorkoutListItem } from '@/core/types';
 import { formatDistance, formatDuration, formatPace, paceUnit } from '@/core/units';
 import { deleteWorkouts, listWorkouts, useDbVersion } from '@/storage/db';
-import { Button, Chip, EmptyState, Screen, Segmented, Text } from '@/ui/kit';
+import { Blade } from '@/ui/Blade';
+import { bladeFor } from '@/ui/bladePattern';
+import { Button, Chip, EmptyState, Screen, ScreenTitle, Segmented, Text } from '@/ui/kit';
 import { dialog } from '@/ui/dialog';
-import { radius, spacing, useTheme } from '@/ui/theme';
+import { spacing, useTheme } from '@/ui/theme';
 
 type Range = 'all' | '7d' | '30d' | 'season' | 'year';
 const PAGE = 40;
@@ -41,6 +44,7 @@ export default function LogbookScreen() {
   const [selecting, setSelecting] = useState(false);
   const [selected, setSelected] = useState<string[]>([]);
   const [count, setCount] = useState(PAGE);
+  const [filtering, setFiltering] = useState(false);
 
   useEffect(() => {
     const h = setTimeout(() => setSearch(query.trim()), 250);
@@ -137,10 +141,12 @@ export default function LogbookScreen() {
 
   const renderHeader = useCallback(
     ({ section }: { section: MonthSection }) => (
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', paddingTop: spacing.lg, paddingBottom: spacing.sm, backgroundColor: t.bg }}>
-        <Text weight="700">{section.title}</Text>
-        <Text size="xs" tone="dim">
-          {section.sessions} {section.sessions === 1 ? 'session' : 'sessions'} · {formatDistance(section.metres)} · {formatDuration(section.durationMs, { tenths: false })}
+      <View style={{ paddingTop: spacing.lg, paddingBottom: spacing.sm, backgroundColor: t.bg }}>
+        <Text size="lg" weight="700">
+          {section.title}
+        </Text>
+        <Text size="sm" tone="dim">
+          {`${formatDistance(section.metres)} in ${section.sessions} ${section.sessions === 1 ? 'session' : 'sessions'}, ${formatDuration(section.durationMs, { tenths: false })}`}
         </Text>
       </View>
     ),
@@ -153,17 +159,26 @@ export default function LogbookScreen() {
     setRefreshing(false);
   };
 
-  const filtersActive = kind !== 'all' || range !== 'all' || !!search;
+  const filterCount = (kind !== 'all' ? 1 : 0) + (range !== 'all' ? 1 : 0) + (showSim ? 0 : 1);
+  const filtersActive = filterCount > 0 || !!search;
 
   return (
     <Screen scroll={false} padded={false}>
       <View style={{ paddingHorizontal: spacing.lg, paddingTop: spacing.lg, gap: spacing.md }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-          <Text size="xxl" weight="700" style={{ flex: 1 }}>
-            Logbook
-          </Text>
-          <Button title={selecting ? 'Done' : 'Select'} variant={selecting ? 'secondary' : 'ghost'} small onPress={() => (selecting ? stopSelect() : startSelect())} />
-        </View>
+        <ScreenTitle
+          right={
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+              <IconButton
+                icon={filtering || filtersActive ? 'search' : 'search-outline'}
+                label={`Search and filter${filterCount ? `, ${filterCount} on` : ''}`}
+                color={filtering || filtersActive ? t.accent : t.text}
+                onPress={() => setFiltering((v) => !v)}
+              />
+              <Button title={selecting ? 'Done' : 'Select'} variant="ghost" small onPress={() => (selecting ? stopSelect() : startSelect())} style={{ marginRight: -spacing.md }} />
+            </View>
+          }>
+          Logbook
+        </ScreenTitle>
         <Segmented
           value={machine}
           onChange={setMachine}
@@ -173,24 +188,53 @@ export default function LogbookScreen() {
             { value: 'bikeerg', label: 'Bike' },
           ]}
         />
-        <Field value={query} onChangeText={setQuery} placeholder="Search title, notes or tags" autoCorrect={false} clearButtonMode="while-editing" returnKeyType="search" />
-        <Segmented
-          value={kind}
-          onChange={setKind}
-          options={[
-            { value: 'all', label: 'All types' },
-            { value: 'distance', label: 'Distance' },
-            { value: 'time', label: 'Time' },
-            { value: 'intervals', label: 'Intervals' },
-            { value: 'other', label: 'Other' },
-          ]}
-        />
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
-          {([['all', 'Any date'], ['7d', '7 days'], ['30d', '30 days'], ['season', 'Season'], ['year', 'This year']] as [Range, string][]).map(([v, l]) => (
-            <Chip key={v} label={l} selected={range === v} onPress={() => setRange(v)} />
-          ))}
-          <Chip label={showSim ? 'Simulator: shown' : 'Simulator: hidden'} selected={!showSim} color={t.textDim} onPress={() => setShowSim((v) => !v)} />
-        </View>
+        {filtering ? (
+          <View style={{ gap: spacing.sm }}>
+            <Field value={query} onChangeText={setQuery} placeholder="Search title, notes or tags" autoCorrect={false} clearButtonMode="while-editing" returnKeyType="search" />
+            <Segmented
+              value={kind}
+              onChange={setKind}
+              options={[
+                { value: 'all', label: 'All types' },
+                { value: 'distance', label: 'Distance' },
+                { value: 'time', label: 'Time' },
+                { value: 'intervals', label: 'Intervals' },
+                { value: 'other', label: 'Other' },
+              ]}
+            />
+            <Segmented
+              value={range}
+              onChange={setRange}
+              options={[
+                { value: 'all', label: 'Any date' },
+                { value: '7d', label: '7 days' },
+                { value: '30d', label: '30 days' },
+                { value: 'season', label: 'Season' },
+                { value: 'year', label: 'This year' },
+              ]}
+            />
+            <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+              <Chip label="Hide simulator" selected={!showSim} onPress={() => setShowSim((v) => !v)} />
+              {filtersActive ? (
+                <Button
+                  title="Clear"
+                  small
+                  variant="ghost"
+                  onPress={() => {
+                    setQuery('');
+                    setKind('all');
+                    setRange('all');
+                    setShowSim(true);
+                  }}
+                />
+              ) : null}
+            </View>
+          </View>
+        ) : filtersActive ? (
+          <Text size="sm" tone="dim">
+            Showing {filtered.length} of {items?.length ?? 0} workouts
+          </Text>
+        ) : null}
         {selecting ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
             <Text size="sm" tone="dim" style={{ flex: 1 }}>
@@ -219,8 +263,8 @@ export default function LogbookScreen() {
           extraData={selected}
           onEndReached={() => setCount((c) => (c < filtered.length ? c + PAGE : c))}
           onEndReachedThreshold={0.6}
-          contentContainerStyle={{ paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl, flexGrow: 1 }}
-          ItemSeparatorComponent={() => <View style={{ height: spacing.sm }} />}
+          contentContainerStyle={{ paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl, flexGrow: 1, width: '100%', maxWidth: 720, alignSelf: 'center' }}
+          ItemSeparatorComponent={() => <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: t.border }} />}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={t.accent} />}
           keyboardShouldPersistTaps="handled"
           ListEmptyComponent={
@@ -258,51 +302,37 @@ const LogRow = React.memo(function LogRow({
   onLongPress: () => void;
 }) {
   const t = useTheme();
+  const isTime = bladeFor(item).pattern === 'band';
   return (
     <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected }}
+      accessibilityLabel={`${item.title}, ${formatDate(item.startedAt)}, ${formatDistance(item.distanceM)} in ${formatDuration(item.elapsedMs)}, pace ${formatPace(item.avgPaceMsPer500, item.machineType)}`}
       onPress={onPress}
       onLongPress={onLongPress}
       delayLongPress={350}
-      style={({ pressed }) => ({
-        backgroundColor: t.surface,
-        borderRadius: radius.md,
-        borderWidth: selected ? 2 : 0.5,
-        borderColor: selected ? t.accent : t.border,
-        padding: spacing.md,
-        gap: 6,
-        opacity: pressed ? 0.8 : 1,
-      })}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
-        {selecting ? <Ionicons name={selected ? 'checkmark-circle' : 'ellipse-outline'} size={20} color={selected ? t.accent : t.textFaint} /> : null}
-        <Text weight="700" style={{ flex: 1 }} numberOfLines={1}>
-          {item.title}
-        </Text>
-        {pb?.length ? <Badge label="PB" color={t.good} icon="trophy" /> : null}
-        {item.simulated ? <Badge label="SIM" color={t.textDim} /> : null}
-        <Text size="xs" tone="faint">
+      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 72, paddingVertical: spacing.md, opacity: pressed ? 0.7 : 1 })}>
+      {selecting ? <Ionicons name={selected ? 'checkmark-circle' : 'ellipse-outline'} size={26} color={selected ? t.accent : t.textFaint} /> : <Blade {...bladeFor(item)} width={56} />}
+      <View style={{ flex: 1, gap: 2 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <Text weight="700" numberOfLines={1} style={{ flexShrink: 1 }}>
+            {item.title}
+          </Text>
+          {pb?.length ? <Badge label="PB" color={t.good} /> : null}
+        </View>
+        <Text size="sm" tone="dim" numberOfLines={1}>
+          {item.simulated ? 'Simulator, ' : ''}
           {formatDate(item.startedAt)}
         </Text>
       </View>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-        <Metric value={formatDistance(item.distanceM)} label="dist" />
-        <Metric value={formatDuration(item.elapsedMs)} label="time" />
-        <Metric value={formatPace(item.avgPaceMsPer500, item.machineType)} label={paceUnit(item.machineType)} accent />
-        <Metric value={item.avgStrokeRate > 0 ? item.avgStrokeRate.toFixed(0) : '–'} label="spm" />
-        <Metric value={item.avgHeartRate ? item.avgHeartRate.toFixed(0) : '–'} label="bpm" />
+      <View style={{ alignItems: 'flex-end' }}>
+        <Text size="xl" weight="800" style={{ fontVariant: ['tabular-nums'], lineHeight: 30 }}>
+          {isTime ? formatDistance(item.distanceM) : formatDuration(item.elapsedMs)}
+        </Text>
+        <Text size="sm" tone="dim" style={{ fontVariant: ['tabular-nums'] }}>
+          {`${formatPace(item.avgPaceMsPer500, item.machineType)} ${paceUnit(item.machineType)}`}
+        </Text>
       </View>
     </Pressable>
   );
 });
-
-function Metric({ value, label, accent }: { value: string; label: string; accent?: boolean }) {
-  return (
-    <View style={{ alignItems: 'flex-start' }}>
-      <Text size="sm" weight="700" tone={accent ? 'accent' : 'default'} style={{ fontVariant: ['tabular-nums'] }}>
-        {value}
-      </Text>
-      <Text size="xs" tone="faint">
-        {label}
-      </Text>
-    </View>
-  );
-}

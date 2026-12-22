@@ -149,7 +149,7 @@ export function ForceSection({ record }: { record: WorkoutRecord }) {
             { label: 'Smoothness', value: session.avgSmoothness.toFixed(2) },
           ]}
         />
-        <Text size="xs" tone="faint">
+        <Text size="sm" tone="dim">
           Consistency: how alike your strokes are. Fullness: how much of the drive's force area you used. Smoothness: how even the curve is (1 is perfect).
         </Text>
       </Card>
@@ -169,7 +169,7 @@ export function ForceSection({ record }: { record: WorkoutRecord }) {
       <Card>
         <SectionTitle>Technique flags</SectionTitle>
         {flagItems.length === 0 ? (
-          <Text tone="good">No recurring technique flags — nice, clean strokes.</Text>
+          <Text tone="good">No recurring technique faults. Clean strokes.</Text>
         ) : (
           flagItems.map(([flag, v]) => {
             const d = describeFlag(flag);
@@ -191,7 +191,7 @@ export function ForceSection({ record }: { record: WorkoutRecord }) {
       {session.scoreSeries.length > 1 ? (
         <Card>
           <SectionTitle>Stroke score over the piece</SectionTitle>
-          <Text size="xs" tone="faint">
+          <Text size="sm" tone="dim">
             Drag across the chart to pick a stroke to inspect.
           </Text>
           <LineChart

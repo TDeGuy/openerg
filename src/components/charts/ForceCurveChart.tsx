@@ -105,13 +105,13 @@ export function ForceCurveChart({ curves, band, unit = 'N', height = 190, showLe
             {geo.ticks.map((v) => (
               <G key={v}>
                 <Line x1={PAD_L} x2={width - PAD_R} y1={geo.sy(v)} y2={geo.sy(v)} stroke={t.border} strokeWidth={0.5} />
-                <SvgText fontFamily="sans-serif" x={PAD_L - 6} y={geo.sy(v) + 4} fontSize={font.size.xs - 1} fill={t.textFaint} textAnchor="end">
+                <SvgText fontFamily={font.semibold} x={PAD_L - 6} y={geo.sy(v) + 4} fontSize={font.size.xs - 1} fill={t.textFaint} textAnchor="end">
                   {v.toFixed(0)}
                 </SvgText>
               </G>
             ))}
             {[0, 0.25, 0.5, 0.75, 1].map((f) => (
-              <SvgText fontFamily="sans-serif"
+              <SvgText fontFamily={font.semibold}
                 key={f}
                 x={geo.sx(f)}
                 y={height - 6}
@@ -140,12 +140,12 @@ export function ForceCurveChart({ curves, band, unit = 'N', height = 190, showLe
                   {l.peak ? (
                     <G>
                       <Circle cx={l.peak.x} cy={l.peak.y} r={4.5} fill={c.color} stroke={t.surface} strokeWidth={1.5} />
-                      {geo.lines.length <= 1 ? <SvgText fontFamily="sans-serif"
+                      {geo.lines.length <= 1 ? <SvgText fontFamily={font.semibold}
                         x={Math.min(width - PAD_R - 2, Math.max(PAD_L + 2, l.peak.x))}
                         y={geo.lines.length > 1 ? PAD_T + 10 + i * 15 : Math.max(PAD_T + 10, l.peak.y - 8)}
                         fontSize={font.size.xs}
                         fill={c.color}
-                        fontWeight="700"
+                        
                         textAnchor="middle">
                         {`${l.peak.v.toFixed(0)} ${unit} @ ${Math.round(l.peak.pos * 100)}%`}
                       </SvgText> : null}

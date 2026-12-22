@@ -1,19 +1,22 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Pressable, ScrollView, useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
 
-import { errorMessage } from '@/components/live/common';
+import { errorMessage, IconButton } from '@/components/live/common';
 import { HomePicker } from '@/components/live/HomePicker';
 import { StartSheet, totalsLine } from '@/components/live/plans';
 import { startOrConnect } from '@/components/live/start';
 import type { WorkoutListItem, WorkoutPlan } from '@/core/types';
-import { formatDistance, formatDuration, formatPace, paceUnit } from '@/core/units';
+import { formatDuration, formatPace, paceUnit } from '@/core/units';
 import { useIntegrations } from '@/integrations/store';
 import { useSession, useSessionExtras } from '@/session';
 import { getFavoritePlanIds, listCustomPlans, listWorkouts, useDbVersion } from '@/storage/db';
 import { useSettings } from '@/storage/settings';
 import { dialog } from '@/ui/dialog';
+import { Blade, BLADE_PATH } from '@/ui/Blade';
+import { bladeFor } from '@/ui/bladePattern';
 import { Button, Card, SectionTitle, Screen, Text } from '@/ui/kit';
 import { radius, spacing, useTheme } from '@/ui/theme';
 import { BUILT_IN_WORKOUTS, QUICK_WORKOUTS, planTitle } from '@/workouts';
@@ -43,7 +46,7 @@ function Tile({ label, onPress, style, children }: { label: string; onPress: () 
       accessibilityLabel={label}
       onPress={onPress}
       style={({ pressed }) => [
-        { backgroundColor: t.surface, borderColor: t.border, borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.md, padding: spacing.md, minHeight: 44, gap: 2 },
+        { backgroundColor: t.surface, borderRadius: radius.md, borderCurve: 'continuous', padding: spacing.md, minHeight: 48, gap: 2 },
         pressed && { opacity: 0.7 },
         style,
       ]}>
@@ -52,36 +55,59 @@ function Tile({ label, onPress, style, children }: { label: string; onPress: () 
   );
 }
 
-function ConnectionPill() {
+/** Which erg, and whether it is ready. Opens the connect screen. */
+function ConnectionLine() {
   const t = useTheme();
   const connection = useSession((s) => s.connection);
   const hr = useSession((s) => s.hrConnected);
   const simulator = useSettings((s) => s.settings.useSimulator);
   const dev = connection.device;
-  const connected = connection.status === 'connected';
-  const color = connected ? t.good : connection.status === 'error' ? t.bad : connection.status === 'idle' || connection.status === 'disconnected' ? t.textFaint : t.warn;
-  const label = connected && dev ? `${dev.name}${dev.simulated || simulator ? ' · Simulator' : ''}` : `${STATUS_TEXT[connection.status]} · Tap to connect`;
+  const on = connection.status === 'connected';
+  const busy = connection.status === 'scanning' || connection.status === 'connecting' || connection.status === 'reconnecting';
+  const color = on ? t.good : connection.status === 'error' ? t.bad : busy ? t.warn : t.textFaint;
+  const label = on && dev ? (dev.simulated || simulator ? 'Simulator ready' : `${dev.name} ready`) : connection.status === 'idle' ? 'Connect your erg' : STATUS_TEXT[connection.status];
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${label}${hr ? ', heart-rate strap connected' : ''}. Open connection settings`}
+      accessibilityLabel={`${label}${hr ? ', heart rate strap connected' : ''}. Open connection settings`}
       onPress={() => router.push('/connect')}
-      style={({ pressed }) => ({
-        flexDirection: 'row',
-        alignItems: 'center',
-        alignSelf: 'flex-start',
-        gap: spacing.sm,
-        minHeight: 44,
-        paddingHorizontal: spacing.md,
-        borderRadius: radius.pill,
-        backgroundColor: t.surfaceAlt,
-        opacity: pressed ? 0.7 : 1,
-      })}>
-      <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: color }} />
-      <Text size="sm" weight="700" numberOfLines={1} style={{ flexShrink: 1 }}>
+      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 48, flex: 1, opacity: pressed ? 0.7 : 1 })}>
+      <Ionicons name={on ? 'checkmark-circle' : busy ? 'sync-circle' : 'bluetooth'} size={22} color={color} />
+      <Text weight="600" numberOfLines={1} style={{ flexShrink: 1 }}>
         {label}
       </Text>
-      <Ionicons name="heart" size={14} color={hr ? t.heart : t.textFaint} />
+      {hr ? <Ionicons name="heart" size={18} color={t.heart} /> : null}
+      {on ? null : <Ionicons name="chevron-forward" size={18} color={t.textDim} />}
+    </Pressable>
+  );
+}
+
+/** The one loud thing on this screen: a painted blade, shaft running off the left edge, that starts a free row. */
+function JustRowBlade() {
+  const t = useTheme();
+  const { width } = useWindowDimensions();
+  const w = Math.min(width, 720);
+  // The blade starts at x=38 of its 100-wide canvas; draw it large enough that the blade alone fills the row.
+  const scale = (w - spacing.lg - 44) / 60.4;
+  const h = 40 * scale * 0.86;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Just row. No set distance or time"
+      onPress={() => startOrConnect(null)}
+      style={({ pressed }) => ({ height: h, marginHorizontal: -spacing.lg, transform: [{ translateX: pressed ? 3 : 0 }], opacity: pressed ? 0.9 : 1 })}>
+      <Svg width={w} height={h} viewBox={`${38 - 44 / scale} 0 ${w / scale} 40`} preserveAspectRatio="none" style={{ position: 'absolute' }}>
+        <Path d="M0 18.2 L42 17.2 L42 22.8 L0 21.8 Z" fill={t.textFaint} />
+        <Path d={BLADE_PATH} fill={t.accent} />
+      </Svg>
+      <View style={{ position: 'absolute', top: 0, bottom: 0, left: 44 + w * 0.17, right: spacing.lg + 12, justifyContent: 'center' }}>
+        <Text size="huge" weight="800" numberOfLines={1} adjustsFontSizeToFit style={{ color: t.accentText, lineHeight: 66 }}>
+          Just row
+        </Text>
+        <Text weight="600" style={{ color: t.accentText }}>
+          Sit down, pull, stop when you like
+        </Text>
+      </View>
     </Pressable>
   );
 }
@@ -92,18 +118,18 @@ function IntegrationBanner() {
   const dismiss = useIntegrations((s) => s.dismissAlert);
   if (!alert) return null;
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, borderRadius: radius.md, borderWidth: 1, borderColor: t.warn, backgroundColor: t.surface, paddingLeft: spacing.md }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, borderRadius: radius.md, backgroundColor: t.surface, paddingLeft: spacing.md }}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`${alert.message} Open connected services`}
         onPress={() => router.push('/settings/services')}
         style={{ flex: 1, minHeight: 44, justifyContent: 'center', paddingVertical: spacing.sm }}>
-        <Text size="sm" weight="600">
+        <Text size="sm" weight="600" tone="warn">
           {alert.message}
         </Text>
       </Pressable>
       <Pressable accessibilityRole="button" accessibilityLabel="Dismiss" onPress={dismiss} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-        <Ionicons name="close" size={20} color={t.textFaint} />
+        <Ionicons name="close" size={20} color={t.textDim} />
       </Pressable>
     </View>
   );
@@ -116,18 +142,14 @@ function PlanRow({ title, plans, onPick }: { title: string; plans: WorkoutPlan[]
       <SectionTitle>{title}</SectionTitle>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.sm }}>
         {plans.map((p) => (
-          <Tile key={p.id} label={`${p.name || planTitle(p)}, open start options`} onPress={() => onPick(p)} style={{ width: 160 }}>
+          <Tile key={p.id} label={`${p.name || planTitle(p)}, open start options`} onPress={() => onPick(p)} style={{ width: 168, gap: spacing.xs }}>
+            <Blade {...bladeFor({ plan: p })} width={56} />
             <Text weight="700" numberOfLines={1}>
               {p.name || planTitle(p)}
             </Text>
-            <Text size="sm" tone="accent" weight="600" numberOfLines={1}>
-              {planTitle(p)}
+            <Text size="sm" tone="dim" numberOfLines={1}>
+              {p.name && p.name !== planTitle(p) ? planTitle(p) : totalsLine(p)}
             </Text>
-            {totalsLine(p) ? (
-              <Text size="xs" tone="faint" numberOfLines={1}>
-                {totalsLine(p)}
-              </Text>
-            ) : null}
           </Tile>
         ))}
       </ScrollView>
@@ -231,13 +253,9 @@ export default function RowHome() {
 
   return (
     <Screen>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm }}>
-        <Text size="xxl" weight="800">
-          Row
-        </Text>
-        <View style={{ flexShrink: 1 }}>
-          <ConnectionPill />
-        </View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginBottom: -spacing.sm }}>
+        <ConnectionLine />
+        <IconButton icon="settings-outline" label="Settings" color={t.text} onPress={() => router.push('/settings')} style={{ marginRight: -10 }} />
       </View>
       <IntegrationBanner />
       {initError && status !== 'connected' ? (
@@ -248,130 +266,85 @@ export default function RowHome() {
 
       {offerReconnect ? (
         <Card>
-          <Text weight="700">{pmLost ? 'Lost the PM5. Tap to reconnect' : 'Reconnect to your last erg?'}</Text>
+          <Text weight="700">{pmLost ? 'Lost the PM5' : 'Row on your last erg?'}</Text>
           <View style={{ flexDirection: 'row', gap: spacing.sm }}>
-            <Button title="Connect" onPress={() => void reconnect()} loading={reconnecting} style={{ flex: 1 }} />
+            <Button title="Reconnect" onPress={() => void reconnect()} loading={reconnecting} style={{ flex: 1 }} />
             <Button title="Not now" variant="ghost" onPress={() => setDismissed(true)} style={{ flex: 1 }} />
           </View>
         </Card>
       ) : null}
 
       {inProgress ? (
-        <Card onPress={() => router.push('/live')} style={{ borderColor: t.accent }}>
-          <Text weight="700" tone="accent">
-            Workout in progress — tap to return
-          </Text>
-        </Card>
+        <Button title="Back to your row" onPress={() => router.push('/live')} />
       ) : null}
 
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Just row"
-        onPress={() => startOrConnect(null)}
-        style={({ pressed }) => ({
-          backgroundColor: t.accent,
-          borderRadius: radius.lg,
-          minHeight: 112,
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: 2,
-          opacity: pressed ? 0.8 : 1,
-        })}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-          <Ionicons name="play" size={36} color={t.accentText} />
-          <Text size="xxl" weight="800" style={{ color: t.accentText }}>
-            Just Row
-          </Text>
-        </View>
-        <Text size="sm" weight="600" style={{ color: t.accentText }}>
-          No set distance or time
-        </Text>
-      </Pressable>
+      <JustRowBlade />
 
-      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-        <View style={{ flex: 1 }}>
-          <SectionTitle>Standard pieces</SectionTitle>
-        </View>
-        <Button title="Edit" small variant="ghost" style={{ minHeight: 44 }} onPress={() => setPicking(true)} />
-      </View>
+      <SectionTitle right={<Button title="Edit" small variant="ghost" onPress={() => setPicking(true)} style={{ marginRight: -spacing.md }} />}>Set pieces</SectionTitle>
+      {homePlans.length === 0 ? <Text tone="dim">No pieces here yet. Tap Edit to pick some.</Text> : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
-        {homePlans.map((p) => (
-          <Tile
-            key={p.id}
-            label={`${p.name || planTitle(p)}, open start options`}
-            onPress={() => setSheet(p)}
-            style={{ flexBasis: '31%', flexGrow: 1, minHeight: 76, alignItems: 'center', justifyContent: 'center' }}>
-            <Text size="xl" weight="800">
-              {p.name || planTitle(p)}
-            </Text>
-            <Text size="xs" tone="faint" numberOfLines={1}>
-              {planTitle(p)}
-            </Text>
-          </Tile>
-        ))}
+        {homePlans.map((p) => {
+          const name = p.name || planTitle(p);
+          const short = name.length <= 6;
+          return (
+            <Tile
+              key={p.id}
+              label={`${name}, open start options`}
+              onPress={() => setSheet(p)}
+              style={{ flexBasis: short ? '30%' : '47%', flexGrow: 1, minHeight: 68, justifyContent: 'center', alignItems: 'center' }}>
+              <Text size={short ? 'xl' : 'md'} weight="800" numberOfLines={2} style={{ textAlign: 'center' }}>
+                {name}
+              </Text>
+            </Tile>
+          );
+        })}
+      </View>
+      <View style={{ flexDirection: 'row', gap: spacing.sm, marginTop: -spacing.sm }}>
+        <Button title="All workouts" variant="secondary" style={{ flex: 1 }} onPress={() => router.push('/workouts')} />
+        <Button title="Build your own" variant="secondary" style={{ flex: 1 }} onPress={() => router.push('/workouts/builder')} />
       </View>
 
       <PlanRow title="Favourites" plans={favourites} onPick={setSheet} />
-      <PlanRow title="Recent" plans={recentPlans} onPick={setSheet} />
+      <PlanRow title="Row it again" plans={recentPlans} onPick={setSheet} />
 
       <SectionTitle>This week</SectionTitle>
-      <Card style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: spacing.md }}>
-        {[
-          { label: 'Metres', value: Math.round(week.metres).toLocaleString() },
-          { label: 'Sessions', value: String(week.sessions) },
-          { label: 'Time', value: formatDuration(week.ms, { tenths: false }) },
-        ].map((x) => (
-          <View key={x.label} style={{ flex: 1, alignItems: 'center' }}>
-            <Text size="lg" weight="800">
-              {x.value}
-            </Text>
-            <Text size="xs" tone="faint">
-              {x.label}
-            </Text>
-          </View>
-        ))}
-      </Card>
+      {week.sessions ? (
+        <Text tone="dim">
+          <Text size="xl" weight="800">
+            {`${Math.round(week.metres).toLocaleString()} m`}
+          </Text>
+          {`  in ${week.sessions} ${week.sessions === 1 ? 'row' : 'rows'}, ${formatDuration(week.ms, { tenths: false })} on the erg`}
+        </Text>
+      ) : (
+        <Text tone="dim">Nothing yet. The first one counts most.</Text>
+      )}
 
       {last ? (
-        <>
-          <SectionTitle>Last workout</SectionTitle>
-          <Card onPress={() => router.push(`/workout/${last.id}`)}>
-            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-              <View style={{ flex: 1 }}>
-                <Text size="lg" weight="700">
-                  {last.title || (last.plan ? planTitle(last.plan) : 'Workout')}
-                </Text>
-                <Text size="sm" tone="faint">
-                  {new Date(last.startedAt).toLocaleString()}
-                  {last.simulated ? ' · simulator' : ''}
-                </Text>
-              </View>
-              <Ionicons name="chevron-forward" size={20} color={t.textFaint} />
-            </View>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-              <Text weight="700">{formatDuration(last.elapsedMs)}</Text>
-              <Text weight="700">{formatDistance(last.distanceM)}</Text>
-              <Text weight="700">{formatPace(last.avgPaceMsPer500, last.machineType)} {paceUnit(last.machineType)}</Text>
-            </View>
-          </Card>
-        </>
-      ) : null}
-
-      <SectionTitle>More workouts</SectionTitle>
-      <View style={{ flexDirection: 'row', gap: spacing.sm }}>
-        {[
-          { icon: 'library-outline' as const, title: 'Workout library', hint: 'Tests, intervals, steady state', to: '/workouts' as const },
-          { icon: 'construct-outline' as const, title: 'Build your own', hint: 'Distance, time or intervals', to: '/workouts/builder' as const },
-        ].map((x) => (
-          <Tile key={x.to} label={x.title} onPress={() => router.push(x.to)} style={{ flex: 1, minHeight: 88 }}>
-            <Ionicons name={x.icon} size={22} color={t.accent} />
-            <Text weight="700">{x.title}</Text>
-            <Text size="xs" tone="faint">
-              {x.hint}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Last row: ${last.title}. Open analysis`}
+          onPress={() => router.push(`/workout/${last.id}`)}
+          style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 64, opacity: pressed ? 0.7 : 1 })}>
+          <Blade {...bladeFor(last)} width={64} />
+          <View style={{ flex: 1 }}>
+            <Text weight="700" numberOfLines={1}>
+              {last.title || (last.plan ? planTitle(last.plan) : 'Workout')}
             </Text>
-          </Tile>
-        ))}
-      </View>
+            <Text size="sm" tone="dim" numberOfLines={1}>
+              {last.simulated ? 'Simulator, ' : 'Last row, '}
+              {new Date(last.startedAt).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })}
+            </Text>
+          </View>
+          <View style={{ alignItems: 'flex-end' }}>
+            <Text size="xl" weight="800" style={{ fontVariant: ['tabular-nums'], lineHeight: 30 }}>
+              {formatPace(last.avgPaceMsPer500, last.machineType)}
+            </Text>
+            <Text size="sm" tone="dim">
+              {paceUnit(last.machineType)}
+            </Text>
+          </View>
+        </Pressable>
+      ) : null}
 
       <StartSheet plan={sheet} onClose={() => setSheet(null)} />
       <HomePicker visible={picking} pool={pool} ids={homeIds} onChange={(ids) => updateSettings({ homeWorkoutIds: ids })} onClose={() => setPicking(false)} />

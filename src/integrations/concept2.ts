@@ -11,10 +11,10 @@ export type C2Env = 'dev' | 'production';
  */
 export const C2_REDIRECT = 'openerg://oauth/concept2';
 const SCOPE = 'results:write';
-const HOST: Record<C2Env, string> = { production: 'https://log.concept2.com', dev: 'https://log-dev.concept2.com' };
+export const C2_HOST: Record<C2Env, string> = { production: 'https://log.concept2.com', dev: 'https://log-dev.concept2.com' };
 
 export function c2AuthUrl(env: C2Env, clientId: string, state: string): string {
-  return `${HOST[env]}/oauth/authorize?${formBody({ client_id: clientId, scope: SCOPE, response_type: 'code', redirect_uri: C2_REDIRECT, state })}`;
+  return `${C2_HOST[env]}/oauth/authorize?${formBody({ client_id: clientId, scope: SCOPE, response_type: 'code', redirect_uri: C2_REDIRECT, state })}`;
 }
 
 function toTokens(j: Record<string, unknown>, now: number): Tokens {
@@ -23,7 +23,7 @@ function toTokens(j: Record<string, unknown>, now: number): Tokens {
 }
 
 export async function c2Exchange(env: C2Env, id: string, secret: string, code: string, now = Date.now()): Promise<Tokens> {
-  const j = await postForm(`${HOST[env]}/oauth/access_token`, {
+  const j = await postForm(`${C2_HOST[env]}/oauth/access_token`, {
     client_id: id, client_secret: secret, grant_type: 'authorization_code', scope: SCOPE, code, redirect_uri: C2_REDIRECT,
   });
   return toTokens(j, now);
@@ -31,7 +31,7 @@ export async function c2Exchange(env: C2Env, id: string, secret: string, code: s
 
 /** Refresh tokens are single-use: each refresh returns a new pair. */
 export async function c2Refresh(env: C2Env, id: string, secret: string, refreshToken: string, now = Date.now()): Promise<Tokens> {
-  const j = await postForm(`${HOST[env]}/oauth/access_token`, {
+  const j = await postForm(`${C2_HOST[env]}/oauth/access_token`, {
     client_id: id, client_secret: secret, grant_type: 'refresh_token', scope: SCOPE, refresh_token: refreshToken,
   });
   return toTokens(j, now);
@@ -172,14 +172,14 @@ const headers = (token: string) => ({ Authorization: `Bearer ${token}`, Accept: 
 
 /** Checks a token pasted from the Logbook. Only 401 means it is wrong: it may lack permission to read the profile. */
 export async function c2CheckToken(env: C2Env, token: string): Promise<void> {
-  const res = await call(`${HOST[env]}/api/users/me`, { headers: headers(token) });
+  const res = await call(`${C2_HOST[env]}/api/users/me`, { headers: headers(token) });
   if (res.status === 401) throw new UploadError('Concept2 did not accept this token. Copy it again, and check that Server matches the site it came from.', 'auth');
   if (res.status >= 500) throw new UploadError(`Concept2 is having trouble (${res.status}). Try again later.`, 'retry');
 }
 
 /** Posts the result. 409 (same date/time/distance already logged) counts as success. Returns the result id if given. */
 export async function c2Post(env: C2Env, accessToken: string, body: unknown): Promise<string | null> {
-  const res = await call(`${HOST[env]}/api/users/me/results`, {
+  const res = await call(`${C2_HOST[env]}/api/users/me/results`, {
     method: 'POST',
     headers: { ...headers(accessToken), 'Content-Type': 'application/json' },
     body: JSON.stringify(body),

@@ -7,10 +7,10 @@ import type { PersonalRecord, WorkoutRecord } from '@/core/types';
 import { formatDistance, formatDuration, formatPace, paceUnit } from '@/core/units';
 import { updateWorkoutMeta } from '@/storage/db';
 import { useSettings } from '@/storage/settings';
-import { Button, Card, SectionTitle, Text } from '@/ui/kit';
+import { Button, Card, SectionTitle, Stat, Text } from '@/ui/kit';
 import { spacing, useTheme } from '@/ui/theme';
 
-import { eventLabel, formatDate } from './helpers';
+import { eventLabel } from './helpers';
 import { Badge, Field, InsightList, StatGrid, Table } from './ui';
 
 const EFFORTS = [500, 1000, 2000, 5000];
@@ -79,50 +79,48 @@ export function SummarySection({
   };
 
   return (
-    <View style={{ gap: spacing.md }}>
-      <Card>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
+    <View style={{ gap: spacing.lg }}>
+      {records.length || record.simulated || record.verified ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
           {records.map((r) => (
-            <Badge key={r.event} label={`PR ${eventLabel(r.event)}`} color={t.warn} icon="trophy" />
+            <Badge key={r.event} label={`${eventLabel(r.event)} personal best`} color={t.good} icon="trophy" />
           ))}
-          {record.simulated ? <Badge label="Simulated" color={t.textDim} icon="game-controller-outline" /> : null}
-          {record.verified ? <Badge label="PM verified" color={t.good} icon="checkmark-circle" /> : null}
+          {record.simulated ? <Badge label="Simulator" color={t.textDim} /> : null}
+          {record.verified ? <Badge label="Verified by the PM" color={t.textDim} icon="checkmark-circle" /> : null}
         </View>
-        <Text tone="dim" size="sm">
-          {formatDate(record.startedAt)}
-          {record.ergName ? ` · ${record.ergName}` : ''} · {record.machineType}
+      ) : null}
+      <View style={{ flexDirection: 'row', gap: spacing.md }}>
+        {/* What was set comes from the title; what was achieved leads here. */}
+        <Stat label={isTimePiece ? 'Distance' : 'Time'} value={isTimePiece ? formatDistance(record.distanceM) : formatDuration(record.elapsedMs)} size="xxl" tone="accent" style={{ flex: 1.2 }} />
+        <Stat label="Average pace" value={formatPace(record.avgPaceMsPer500, record.machineType)} unit={paceUnit(record.machineType)} size="xxl" style={{ flex: 1.3 }} />
+      </View>
+      <StatGrid
+        items={[
+          isTimePiece ? { label: 'Time', value: formatDuration(record.elapsedMs) } : { label: 'Distance', value: formatDistance(record.distanceM) },
+          { label: 'Power', value: record.avgWatts > 0 ? record.avgWatts.toFixed(0) : '–', unit: 'W' },
+          { label: 'Stroke rate', value: record.avgStrokeRate > 0 ? record.avgStrokeRate.toFixed(0) : '–', unit: 'spm' },
+          ...(record.avgHeartRate ? [{ label: 'Heart rate', value: record.avgHeartRate.toFixed(0), unit: 'bpm' }] : []),
+          ...(record.maxHeartRate ? [{ label: 'Highest heart rate', value: record.maxHeartRate.toFixed(0), unit: 'bpm' }] : []),
+          ...(weight && wkg > 0 ? [{ label: 'Power to weight', value: wkg.toFixed(2), unit: 'W/kg' }] : []),
+          { label: 'Strokes', value: record.strokeCount > 0 ? String(record.strokeCount) : '–' },
+          { label: 'Per stroke', value: dps > 0 ? dps.toFixed(1) : '–', unit: 'm' },
+          { label: 'Calories', value: record.calories > 0 ? record.calories.toFixed(0) : '–' },
+          ...(record.totalRestMs > 0 ? [{ label: 'Rest', value: formatDuration(record.totalRestMs, { tenths: false }) }] : []),
+        ]}
+      />
+      {adjusted ? (
+        <Text size="sm" tone="dim">
+          {adjusted.label} at {weight} kg: <Text size="sm" weight="700">{adjusted.value}</Text>
         </Text>
-        <StatGrid
-          items={[
-            { label: 'Time', value: formatDuration(record.elapsedMs) },
-            { label: 'Distance', value: formatDistance(record.distanceM) },
-            { label: 'Avg pace', value: formatPace(record.avgPaceMsPer500, record.machineType), unit: paceUnit(record.machineType), tone: 'accent' },
-            { label: 'Watts', value: record.avgWatts > 0 ? record.avgWatts.toFixed(0) : '–', unit: 'W' },
-            { label: 'W/kg', value: weight && wkg > 0 ? wkg.toFixed(2) : '–' },
-            { label: 'Rate', value: record.avgStrokeRate > 0 ? record.avgStrokeRate.toFixed(0) : '–', unit: 'spm' },
-            { label: 'HR avg', value: record.avgHeartRate ? record.avgHeartRate.toFixed(0) : '–', unit: 'bpm' },
-            { label: 'HR max', value: record.maxHeartRate ? record.maxHeartRate.toFixed(0) : '–', unit: 'bpm' },
-            { label: 'Calories', value: record.calories > 0 ? record.calories.toFixed(0) : '–', unit: 'kcal' },
-            { label: 'Strokes', value: record.strokeCount > 0 ? String(record.strokeCount) : '–' },
-            { label: 'Drag factor', value: record.avgDragFactor > 0 ? record.avgDragFactor.toFixed(0) : '–' },
-            { label: 'Dist/stroke', value: dps > 0 ? dps.toFixed(1) : '–', unit: 'm' },
-            ...(record.totalRestMs > 0 ? [{ label: 'Rest', value: formatDuration(record.totalRestMs, { tenths: false }) }] : []),
-          ]}
-        />
-        {adjusted ? (
-          <Text size="sm" tone="dim">
-            {adjusted.label} ({weight} kg): <Text weight="700">{adjusted.value}</Text>
-          </Text>
-        ) : !weight ? (
-          <Text size="xs" tone="faint">
-            Add your weight in Settings → Profile for W/kg and weight-adjusted results.
-          </Text>
-        ) : null}
-      </Card>
+      ) : !weight ? (
+        <Text size="sm" tone="dim">
+          Add your weight in Settings, Athlete profile, to see power to weight and weight-adjusted results.
+        </Text>
+      ) : null}
 
       {drag ? (
         <Card>
-          <SectionTitle>Drag factor</SectionTitle>
+          <SectionTitle>{`Drag factor ${record.avgDragFactor.toFixed(0)}`}</SectionTitle>
           <InsightList insights={[drag]} />
         </Card>
       ) : null}
@@ -143,7 +141,7 @@ export function SummarySection({
       ) : null}
 
       <Card>
-        <SectionTitle>Title, notes & tags</SectionTitle>
+        <SectionTitle>Title, notes and tags</SectionTitle>
         <Field label="Title" value={title} onChangeText={setTitle} maxLength={80} />
         <Field label="Notes" value={notes} onChangeText={setNotes} multiline style={{ minHeight: 80, textAlignVertical: 'top' }} />
         <Field label="Tags" value={tags} onChangeText={setTags} placeholder="test, race, steady" hint="Comma separated" autoCapitalize="none" />

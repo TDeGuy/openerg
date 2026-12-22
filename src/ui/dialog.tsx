@@ -47,7 +47,7 @@ export function DialogHost() {
       <Pressable
         accessibilityLabel="Dismiss"
         onPress={() => cancel && close(cancel)}
-        style={{ flex: 1, backgroundColor: '#000000AA', justifyContent: 'center', padding: spacing.xl }}>
+        style={{ flex: 1, backgroundColor: '#000000B3', justifyContent: 'center', padding: spacing.xl }}>
         <Pressable
           accessibilityRole="alert"
           style={{
@@ -60,7 +60,7 @@ export function DialogHost() {
             padding: spacing.xl,
             gap: spacing.md,
           }}>
-          <Text size="lg" weight="700">
+          <Text size="xl" weight="800">
             {current.title}
           </Text>
           {current.message ? <Text tone="dim">{current.message}</Text> : null}

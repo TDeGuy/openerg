@@ -9,7 +9,7 @@ import { convertForce } from '@/core/units';
 import { useSession } from '@/session';
 import { useSettings } from '@/storage/settings';
 import { Text } from '@/ui/kit';
-import { type Palette, radius, spacing, useTheme } from '@/ui/theme';
+import { font, type Palette, radius, spacing, useTheme } from '@/ui/theme';
 
 import { type AxisState, curvePoints, nextAxisMax, smoothPath } from './progress';
 
@@ -83,7 +83,7 @@ export const ForceCurveChart = memo(function ForceCurveChart({
       {geo.grid.map((g) => (
         <React.Fragment key={g.y}>
           <Line x1={PAD_L} x2={w} y1={g.y} y2={g.y} stroke={t.border} strokeDasharray="3 5" />
-          <SvgText fontFamily="sans-serif" x={PAD_L - 4} y={Math.max(g.y + 4, 10)} fontSize={10} fill={t.textFaint} textAnchor="end">
+          <SvgText fontFamily={font.semibold} x={PAD_L - 4} y={Math.max(g.y + 4, 10)} fontSize={10} fill={t.textFaint} textAnchor="end">
             {g.label}
           </SvgText>
         </React.Fragment>
@@ -97,11 +97,11 @@ export const ForceCurveChart = memo(function ForceCurveChart({
       {geo.peakPt ? (
         <>
           <Circle cx={geo.peakPt.x} cy={geo.peakPt.y} r={5} fill={t.force} stroke={t.surface} strokeWidth={2} />
-          <SvgText fontFamily="sans-serif"
+          <SvgText fontFamily={font.semibold}
             x={Math.min(w - 4, Math.max(PAD_L + 4, geo.peakPt.x))}
             y={Math.max(12, geo.peakPt.y - 10)}
             fontSize={12}
-            fontWeight="700"
+            
             fill={t.text}
             textAnchor="middle">
             {unit === 'N' ? Math.round(geo.peakPt.v) : geo.peakPt.v.toFixed(1)}

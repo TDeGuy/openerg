@@ -126,9 +126,9 @@ export function ZonesSection({ record }: { record: WorkoutRecord }) {
   const items = (ms: number[], total: number) =>
     ms.map((v, i) => ({
       key: String(i),
-      label: `Zone ${i + 1} · ${zones[i]?.name ?? ZONE_NAMES[i]}`,
+      label: `Zone ${i + 1}, ${zones[i]?.name ?? ZONE_NAMES[i]}`,
       value: v,
-      valueText: `${formatDuration(v, { tenths: false })} · ${total > 0 ? Math.round((v / total) * 100) : 0}%`,
+      valueText: `${formatDuration(v, { tenths: false })}, ${total > 0 ? Math.round((v / total) * 100) : 0}%`,
       color: t.zones[i],
     }));
 

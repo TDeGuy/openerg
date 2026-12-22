@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, Stack } from 'expo-router';
 import Constants from 'expo-constants';
 import React from 'react';
 
@@ -23,20 +23,17 @@ export default function SettingsScreen() {
 
   const profileHint = [p.name || null, p.weightKg ? `${p.weightKg} kg` : null, p.reference2kMs ? `2k ${formatDuration(p.reference2kMs)}` : null]
     .filter(Boolean)
-    .join(' · ');
+    .join(', ');
 
   return (
-    <Screen>
-      <Text size="xxl" weight="700">
-        Settings
-      </Text>
-
+    <Screen edges={['left', 'right', 'bottom']}>
+      <Stack.Screen options={{ title: 'Settings' }} />
       <Card>
         <NavRow label="Athlete profile" hint={profileHint || 'Weight, heart rate, reference 2k'} icon="person-outline" onPress={() => router.push('/settings/profile')} />
         <Divider />
         <NavRow
           label="Coxswain"
-          hint={c.enabled ? `${c.style === 'race' ? 'race' : c.personality} · ${c.frequency}${c.voiceEnabled ? ' · voice on' : ''}` : 'Off'}
+          hint={c.enabled ? `${c.style === 'race' ? 'Race' : c.personality[0].toUpperCase() + c.personality.slice(1)}, ${c.frequency}${c.voiceEnabled ? ', voice on' : ''}` : 'Off'}
           icon="megaphone-outline"
           onPress={() => router.push('/settings/coxswain')}
         />
@@ -46,10 +43,13 @@ export default function SettingsScreen() {
           hint={`${settings.livePages.length} page${settings.livePages.length === 1 ? '' : 's'}`}
           icon="grid-outline" onPress={() => router.push('/settings/dashboard')} />
         <Divider />
-        <NavRow label="Connected services" hint="Strava, Concept2 Logbook" icon="cloud-upload-outline" onPress={() => router.push('/settings/services')} />
+        <NavRow label="Uploads" hint="Concept2 Logbook and Strava" icon="cloud-upload-outline" onPress={() => router.push('/settings/services')} />
         <Divider />
-        <NavRow label="Data & backup" hint="Backup, restore, delete" icon="server-outline" onPress={() => router.push('/settings/data')} />
+        <NavRow label="Data and backup" hint="Backup, restore, delete" icon="server-outline" onPress={() => router.push('/settings/data')} />
       </Card>
+
+      <SectionTitle>Crew colours</SectionTitle>
+      <ThemePicker value={settings.theme} onChange={(v) => update({ theme: v })} />
 
       <SectionTitle>Rowing</SectionTitle>
       <Card>
@@ -87,11 +87,7 @@ export default function SettingsScreen() {
         ))}
       </Card>
 
-      <SectionTitle>Display</SectionTitle>
-      <Card>
-        <Text size="sm" tone="dim">
-          Force unit
-        </Text>
+      <SectionTitle>Force unit</SectionTitle>
         <Segmented
           value={settings.forceUnit}
           onChange={(v) => update({ forceUnit: v })}
@@ -101,25 +97,20 @@ export default function SettingsScreen() {
             { value: 'lbf', label: 'lbf' },
           ]}
         />
-        <Text size="sm" tone="dim">
-          Theme
-        </Text>
-        <ThemePicker value={settings.theme} onChange={(v) => update({ theme: v })} />
-      </Card>
 
       <SectionTitle>About</SectionTitle>
       <Card>
         <Text weight="700">OpenErg {Constants.expoConfig?.version ?? ''}</Text>
         <Text size="sm" tone="dim">
-          A free companion for the Concept2 PM5. Every feature is free — no subscriptions, no premium tier, no accounts and no ads.
+          Free, with no accounts, ads or paid tier.
         </Text>
         <Text size="sm" tone="dim">
           Your workouts and settings stay on this device. Nothing is tracked; workouts only leave the phone when you share them or upload them to a service you connected.
         </Text>
-        <Text size="xs" tone="faint">
+        <Text size="sm" tone="dim">
           Not affiliated with Concept2. PM5, RowErg, SkiErg and BikeErg are trademarks of Concept2.
         </Text>
-        <Text size="xs" tone="faint">
+        <Text size="sm" tone="dim">
           Training information only, not medical advice. Privacy policy: tdeguy.github.io/openerg/privacy.html. Open-source licences: github.com/TDeGuy/openerg/blob/main/THIRD_PARTY_LICENSES.md
         </Text>
       </Card>

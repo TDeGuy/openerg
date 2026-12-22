@@ -28,11 +28,14 @@ describe('themes', () => {
     for (const bg of [p.bg, p.surface]) {
       expect(contrast(p.text, bg)).toBeGreaterThanOrEqual(7);
       expect(contrast(p.textDim, bg)).toBeGreaterThanOrEqual(4.5);
-      expect(contrast(p.textFaint, bg)).toBeGreaterThanOrEqual(3);
+      expect(contrast(p.textFaint, bg)).toBeGreaterThanOrEqual(4.5);
+      for (const c of [p.accent, p.good, p.warn, p.bad]) expect(contrast(c, bg), `${c} text on ${bg}`).toBeGreaterThanOrEqual(4.5);
       for (const c of [p.accent, p.good, p.warn, p.bad, p.pace, p.watts, p.rate, p.heart, p.force, ...p.zones]) {
         expect(contrast(c, bg), `${c} on ${bg}`).toBeGreaterThanOrEqual(3);
       }
     }
+    expect(contrast(p.paint2, p.accent), 'blade pattern on main paint').toBeGreaterThanOrEqual(1.4);
+    expect(contrast(p.text, p.surfaceAlt)).toBeGreaterThanOrEqual(7);
     expect(contrast(p.accentText, p.accent)).toBeGreaterThanOrEqual(4.5);
   });
 });

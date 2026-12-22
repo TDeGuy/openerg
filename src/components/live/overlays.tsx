@@ -90,8 +90,8 @@ export const PaceBoat = memo(function PaceBoat({ width: w, height }: { width: nu
               ))
             : null}
         </Svg>
-        <Boat x={L.paceX * w} y={laneH / 2 + 7} h={hullH} color={t.warn} labelColor={t.warn} label={boat.label || 'PACE BOAT'} />
-        <Boat x={L.youX * w} y={laneH * 1.5 + 7} h={hullH} color={t.accent} labelColor={t.accent} label="YOU" />
+        <Boat x={L.paceX * w} y={laneH / 2 + 7} h={hullH} color={t.warn} labelColor={t.warn} label={boat.label || 'Pace boat'} />
+        <Boat x={L.youX * w} y={laneH * 1.5 + 7} h={hullH} color={t.accent} labelColor={t.accent} label="You" />
       </View>
     </View>
   );
@@ -139,12 +139,10 @@ export const CoxBanner = memo(function CoxBanner() {
         gap: spacing.sm,
         padding: spacing.md,
         borderRadius: radius.md,
-        backgroundColor: t.surface,
-        borderWidth: 1,
-        borderColor: color,
+        backgroundColor: t.surfaceAlt,
       }}>
       <Ionicons name={CATEGORY_ICON[shown.category] ?? 'megaphone-outline'} size={26} color={color} />
-      <Text size="lg" weight="700" style={{ flex: 1 }} numberOfLines={2}>
+      <Text size="xl" weight="800" style={{ flex: 1 }} numberOfLines={2}>
         {shown.text}
       </Text>
     </Animated.View>

@@ -9,6 +9,8 @@ import type { CoxStyle, PacePlan, PaceStrategy, PlanCox, WorkoutCategory, Workou
 import { formatDistance, formatDuration, formatPace, paceBasisM, paceFor, paceUnit } from '@/core/units';
 import { useSession } from '@/session';
 import { listWorkouts } from '@/storage/db';
+import { Blade } from '@/ui/Blade';
+import { bladeFor } from '@/ui/bladePattern';
 import { Button, Card, Chip, Divider, SectionTitle, Segmented, Text } from '@/ui/kit';
 import { radius, spacing, useTheme } from '@/ui/theme';
 import { describePlan, planTitle, planTotals } from '@/workouts';
@@ -31,7 +33,7 @@ export const CATEGORY_LABEL: Record<WorkoutCategory, string> = {
 export const STRATEGY_OPTIONS: { value: Exclude<PaceStrategy, 'custom'>; label: string }[] = [
   { value: 'even', label: 'Even' },
   { value: 'negative-split', label: 'Negative split' },
-  { value: 'fast-start-settle-sprint', label: 'Fast start · settle · sprint' },
+  { value: 'fast-start-settle-sprint', label: 'Fast start' },
 ];
 
 export function totalsLine(plan: WorkoutPlan): string {
@@ -40,7 +42,7 @@ export function totalsLine(plan: WorkoutPlan): string {
   if (tot.distanceM) bits.push(formatDistance(tot.distanceM));
   if (tot.durationMs) bits.push(formatDuration(tot.durationMs, { tenths: false }));
   if (tot.restMs) bits.push(`${formatDuration(tot.restMs, { tenths: false })} rest`);
-  return bits.join(' · ');
+  return bits.join(', ');
 }
 
 export function PlanCard({
@@ -60,21 +62,22 @@ export function PlanCard({
   const totals = totalsLine(plan);
   return (
     <Card onPress={onPress}>
-      <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm }}>
-        <View style={{ flex: 1, gap: 2 }}>
-          <Text size="lg" weight="700">
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+        <Blade {...bladeFor({ plan })} width={56} />
+        <View style={{ flex: 1 }}>
+          <Text size="lg" weight="700" numberOfLines={2}>
             {plan.name || planTitle(plan)}
           </Text>
-          <Text size="sm" tone="accent" weight="600">
-            {planTitle(plan)}
-            {totals ? `  ·  ${totals}` : ''}
+          <Text size="sm" tone="dim" numberOfLines={2}>
+            {plan.name && plan.name !== planTitle(plan) ? `${planTitle(plan)}${totals ? `, ${totals}` : ''}` : totals}
           </Text>
         </View>
         <IconButton
           icon={favorite ? 'star' : 'star-outline'}
-          color={favorite ? t.warn : t.textFaint}
+          color={favorite ? t.accent : t.textFaint}
           label={favorite ? 'Remove from favourites' : 'Add to favourites'}
           onPress={onToggleFavorite}
+          style={{ marginRight: -10 }}
         />
       </View>
       <Text tone="dim" size="sm">
@@ -144,7 +147,7 @@ export function CoxOverride({ value, onChange }: { value: PlanCox | undefined; o
     <View style={{ gap: spacing.sm }}>
       <Segmented<CoxMode>
         options={[
-          { value: 'global', label: 'Coxswain: settings' },
+          { value: 'global', label: 'As in Settings' },
           { value: 'on', label: 'On' },
           { value: 'off', label: 'Off' },
         ]}
@@ -243,30 +246,33 @@ function StartSheetBody({ plan, onClose }: { plan: WorkoutPlan; onClose: () => v
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: t.bg }} edges={['top', 'bottom', 'left', 'right']}>
       <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.md }}>
-        <Text size="lg" weight="800" style={{ flex: 1 }} numberOfLines={1}>
-          {plan.name || title}
-        </Text>
+        <View style={{ flex: 1 }} />
         <IconButton icon="close" label="Close" onPress={onClose} />
       </View>
-      <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: spacing.md }} keyboardShouldPersistTaps="handled">
-        <Text tone="accent" weight="700">
-          {title}
-          {totalsLine(plan) ? `  ·  ${totalsLine(plan)}` : ''}
-        </Text>
+      <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingTop: 0, gap: spacing.lg, width: '100%', maxWidth: 720, alignSelf: 'center' }} keyboardShouldPersistTaps="handled">
+        <Blade {...bladeFor({ plan })} width={160} />
+        <View>
+          <Text accessibilityRole="header" size="xxl" weight="800" numberOfLines={3} style={{ lineHeight: 48 }}>
+            {plan.name || title}
+          </Text>
+          <Text tone="dim" weight="600">
+            {plan.name && plan.name !== title ? `${title}${totalsLine(plan) ? `, ${totalsLine(plan)}` : ''}` : totalsLine(plan)}
+          </Text>
+        </View>
         <Text tone="dim">{plan.description || describePlan(plan)}</Text>
         {plan.segments?.length ? (
           <Text tone="dim" size="sm">
             {plan.segments.length} segments: the target changes as you row, and the coxswain calls each change.
           </Text>
         ) : null}
-        <Button title="Row" onPress={start} disabled={invalid} />
+        <Button title="Start" onPress={start} disabled={invalid} />
         <Pressable
           accessibilityRole="button"
           accessibilityState={{ expanded: open }}
           onPress={() => setOpen((o) => !o)}
           style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
           <Text weight="700" style={{ flex: 1 }}>
-            Options: goal, pacing, ghost, coxswain
+            Set a goal, ghost or coxswain
           </Text>
           <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={20} color={t.textDim} />
         </Pressable>
@@ -311,7 +317,7 @@ function StartSheetBody({ plan, onClose }: { plan: WorkoutPlan; onClose: () => v
                 key={w.id}
                 selected={ghost === w.id}
                 onPress={() => setGhost(w.id)}
-                label={`${new Date(w.startedAt).toLocaleDateString()} · ${plan.kind === 'single-time' ? formatDistance(w.distanceM) : formatDuration(w.elapsedMs)} · ${formatPace(w.avgPaceMsPer500, w.machineType)}`}
+                label={`${new Date(w.startedAt).toLocaleDateString()}, ${plan.kind === 'single-time' ? formatDistance(w.distanceM) : formatDuration(w.elapsedMs)}, ${formatPace(w.avgPaceMsPer500, w.machineType)}`}
               />
             ))}
           </View>
@@ -327,7 +333,7 @@ function StartSheetBody({ plan, onClose }: { plan: WorkoutPlan; onClose: () => v
         <SectionTitle>Coxswain for this workout</SectionTitle>
         <CoxOverride value={cox} onChange={setCox} />
         <Divider />
-        <Button title="Row" onPress={start} disabled={invalid} />
+        <Button title="Start" onPress={start} disabled={invalid} />
           </>
         ) : null}
       </ScrollView>

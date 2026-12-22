@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
-import { Pressable, TextInput, TextInputProps, View } from 'react-native';
+import { Pressable, StyleSheet, TextInput, TextInputProps, View } from 'react-native';
 
 import type { Insight } from '@/core/types';
 import { Row, Stat, Text } from '@/ui/kit';
@@ -21,24 +21,27 @@ export function Field({
   return (
     <View style={[{ gap: 4 }, flex ? { flex: 1 } : null]}>
       {label ? (
-        <Text size="xs" tone="faint" weight="700" style={{ textTransform: 'uppercase', letterSpacing: 0.6 }}>
+        <Text size="sm" tone="dim">
           {label}
         </Text>
       ) : null}
       <TextInput
-        placeholderTextColor={t.textFaint}
+        accessibilityLabel={label ?? rest.placeholder}
+        placeholderTextColor={t.textDim}
+        selectionColor={t.accent}
         {...rest}
         style={[
           {
             color: t.text,
             backgroundColor: t.surfaceAlt,
-            borderColor: error ? t.bad : t.border,
-            borderWidth: 1,
-            borderRadius: radius.sm,
+            borderColor: error ? t.bad : 'transparent',
+            borderWidth: 1.5,
+            borderRadius: radius.md,
+            fontFamily: font.semibold,
             paddingHorizontal: spacing.md,
             paddingVertical: spacing.sm,
             fontSize: font.size.md,
-            minHeight: 42,
+            minHeight: 48,
           },
           style,
         ]}
@@ -48,7 +51,7 @@ export function Field({
           {error}
         </Text>
       ) : hint ? (
-        <Text size="xs" tone="faint">
+        <Text size="sm" tone="dim">
           {hint}
         </Text>
       ) : null}
@@ -66,7 +69,7 @@ export interface StatItem {
 /** Responsive grid of Stat tiles (3 per row on phones). */
 export function StatGrid({ items, columns = 3 }: { items: StatItem[]; columns?: number }) {
   return (
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: spacing.md }}>
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: spacing.lg }}>
       {items.map((it) => (
         <Stat
           key={it.label}
@@ -74,7 +77,7 @@ export function StatGrid({ items, columns = 3 }: { items: StatItem[]; columns?: 
           value={it.value}
           unit={it.unit}
           tone={it.tone}
-          size="lg"
+          size="xl"
           style={{ width: `${100 / columns}%`, paddingRight: spacing.sm }}
         />
       ))}
@@ -119,17 +122,15 @@ export function Badge({ label, color, icon }: { label: string; color?: string; i
       style={{
         flexDirection: 'row',
         alignItems: 'center',
-        gap: 3,
-        paddingHorizontal: 6,
+        gap: 4,
+        paddingHorizontal: 7,
         paddingVertical: 2,
-        borderRadius: radius.pill,
-        backgroundColor: c + '22',
-        borderWidth: 1,
-        borderColor: c + '66',
+        borderRadius: radius.sm,
+        backgroundColor: c,
         alignSelf: 'flex-start',
       }}>
-      {icon ? <Ionicons name={icon} size={11} color={c} /> : null}
-      <Text size="xs" weight="700" style={{ color: c }}>
+      {icon ? <Ionicons name={icon} size={12} color={t.bg} /> : null}
+      <Text size="xs" weight="700" style={{ color: t.bg }}>
         {label}
       </Text>
     </View>
@@ -161,9 +162,9 @@ export function Stepper({
       disabled={disabled}
       onPress={() => set(next)}
       style={{
-        width: 34,
-        height: 34,
-        borderRadius: radius.pill,
+        width: 44,
+        height: 44,
+        borderRadius: radius.md,
         backgroundColor: t.surfaceAlt,
         alignItems: 'center',
         justifyContent: 'center',
@@ -175,7 +176,7 @@ export function Stepper({
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
       {btn('remove', value - step, value <= min)}
-      <Text weight="700" style={{ minWidth: 40, textAlign: 'center', fontVariant: ['tabular-nums'] }}>
+      <Text weight="700" style={{ minWidth: 44, textAlign: 'center', fontVariant: ['tabular-nums'] }}>
         {format(value)}
       </Text>
       {btn('add', value + step, value >= max)}
@@ -183,21 +184,16 @@ export function Stepper({
   );
 }
 
-/** Settings row that navigates somewhere. */
+/** Row that opens another screen. */
 export function NavRow({ label, hint, onPress, icon }: { label: string; hint?: string; onPress: () => void; icon?: React.ComponentProps<typeof Ionicons>['name'] }) {
   const t = useTheme();
   return (
-    <Row
-      label={label}
-      hint={hint}
-      onPress={onPress}
-      right={
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
-          {icon ? <Ionicons name={icon} size={18} color={t.textDim} /> : null}
-          <Ionicons name="chevron-forward" size={18} color={t.textFaint} />
-        </View>
-      }
-    />
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+      {icon ? <Ionicons name={icon} size={22} color={t.accent} /> : null}
+      <View style={{ flex: 1 }}>
+        <Row label={label} hint={hint} onPress={onPress} right={<Ionicons name="chevron-forward" size={18} color={t.textDim} />} />
+      </View>
+    </View>
   );
 }
 
@@ -216,9 +212,9 @@ export function Table<T>({ columns, rows, onPressRow }: { columns: Column<T>[]; 
   const cell = (c: Column<T>) => ({ flex: c.flex ?? 1, textAlign: c.align ?? 'right' }) as const;
   return (
     <View>
-      <View style={{ flexDirection: 'row', paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: t.border }}>
+      <View style={{ flexDirection: 'row', paddingVertical: 6, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: t.border }}>
         {columns.map((c) => (
-          <Text key={c.title} size="xs" tone="faint" weight="700" style={cell(c)} numberOfLines={1}>
+          <Text key={c.title} size="xs" tone="dim" style={cell(c)} numberOfLines={1}>
             {c.title}
           </Text>
         ))}
@@ -228,8 +224,8 @@ export function Table<T>({ columns, rows, onPressRow }: { columns: Column<T>[]; 
           <View
             style={{
               flexDirection: 'row',
-              paddingVertical: 7,
-              borderBottomWidth: i === rows.length - 1 ? 0 : 0.5,
+              paddingVertical: 10,
+              borderBottomWidth: i === rows.length - 1 ? 0 : StyleSheet.hairlineWidth,
               borderBottomColor: t.border,
             }}>
             {columns.map((c) => (
@@ -240,7 +236,7 @@ export function Table<T>({ columns, rows, onPressRow }: { columns: Column<T>[]; 
           </View>
         );
         return onPressRow ? (
-          <Pressable key={i} onPress={() => onPressRow(r, i)}>
+          <Pressable key={i} accessibilityRole="button" onPress={() => onPressRow(r, i)}>
             {body}
           </Pressable>
         ) : (

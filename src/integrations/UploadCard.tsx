@@ -42,39 +42,39 @@ export function UploadCard({ workoutId, variant }: { workoutId: string | null; v
     if (variant === 'summary' || SERVICES.some((s) => auth[s].tokens)) return null;
     return (
       <Card>
-        <SectionTitle>Upload</SectionTitle>
-        <Text size="sm" tone="dim">
-          Send this workout to Strava or the Concept2 Logbook.
+        <SectionTitle>Uploads</SectionTitle>
+        <Text tone="dim">
+          Send your workouts to the Concept2 Logbook or Strava.
         </Text>
-        <Button title="Connected services" variant="secondary" onPress={() => router.push('/settings/services')} />
+        <Button title="Set up uploads" variant="secondary" onPress={() => router.push('/settings/services')} />
       </Card>
     );
   }
 
   return (
     <Card>
-      <SectionTitle>Upload</SectionTitle>
+      <SectionTitle>Uploads</SectionTitle>
       {rows.map((s) => {
         const st = auth.uploads[record.id]?.[s];
         const busy = !!auth.busy[`${record.id}:${s}`];
         return (
-          <View key={s} style={{ gap: spacing.xs }}>
-            <Text weight="700">{SERVICE_NAME[s]}</Text>
+          <View key={s} style={{ gap: spacing.sm }}>
+            <Text weight="700">{s === 'concept2' && auth.c2Env === 'dev' ? 'Concept2 practice site' : SERVICE_NAME[s]}</Text>
             {busy ? (
-              <Text tone="dim">Uploading…</Text>
+              <Text tone="dim">Sending</Text>
             ) : st?.state === 'done' ? (
-              <Text tone="good">Uploaded</Text>
+              <Text tone="good">Sent</Text>
             ) : (
               <>
                 {st?.state === 'failed' ? (
                   <Text size="sm" tone="bad">
-                    Failed: {st.error}
+                    {st.error}
                   </Text>
                 ) : null}
                 <View style={{ flexDirection: 'row', gap: spacing.sm }}>
-                  <Button title={st ? 'Retry' : 'Upload'} small onPress={() => uploadWorkout(record, s)} style={{ flex: 1 }} />
+                  <Button title={st ? 'Try again' : 'Send'} small onPress={() => uploadWorkout(record, s)} style={{ flex: 1 }} />
                   {variant === 'summary' && !st ? (
-                    <Button title="Don't upload" variant="secondary" small onPress={() => setDeclined({ ...declined, [s]: true })} style={{ flex: 1 }} />
+                    <Button title="Skip" variant="secondary" small onPress={() => setDeclined({ ...declined, [s]: true })} style={{ flex: 1 }} />
                   ) : null}
                 </View>
               </>

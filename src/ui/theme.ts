@@ -12,6 +12,8 @@ export interface Palette {
   textFaint: string;
   accent: string;
   accentText: string;
+  /** Second blade paint: patterns and comparison marks only, never text. */
+  paint2: string;
   good: string;
   warn: string;
   bad: string;
@@ -26,81 +28,88 @@ export interface Palette {
   zones: [string, string, string, string, string];
 }
 
-export const spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const;
-export const radius = { sm: 8, md: 12, lg: 18, pill: 999 } as const;
+export const spacing = { xs: 4, sm: 8, md: 12, lg: 20, xl: 24, xxl: 32 } as const;
+export const radius = { sm: 6, md: 12, lg: 20, pill: 999 } as const;
+
+export type FontFace = 'Sofia-Display' | 'Sofia-Regular' | 'Sofia-SemiBold' | 'Sofia-Bold';
 
 export const font = {
-  /** Tabular numerals for live metrics. */
-  metric: { fontVariant: ['tabular-nums'] as 'tabular-nums'[], fontWeight: '700' as const },
-  size: { xs: 12, sm: 13, md: 15, lg: 18, xl: 24, xxl: 34, huge: 56 },
+  display: 'Sofia-Display' as FontFace,
+  regular: 'Sofia-Regular' as FontFace,
+  semibold: 'Sofia-SemiBold' as FontFace,
+  bold: 'Sofia-Bold' as FontFace,
+  /** Heavy condensed figures that keep their width as they change. */
+  metric: { fontVariant: ['tabular-nums'] as 'tabular-nums'[], fontFamily: 'Sofia-Display' as FontFace },
+  size: { xs: 13, sm: 15, md: 17, lg: 21, xl: 28, xxl: 44, huge: 64 },
 };
 
-/** Glacier Pulse: indigo-black, ice blue and violet. The default theme. */
+/** Tideway: river green, primrose and coral. The default kit. */
 const glacier: Palette = {
   dark: true,
-  bg: '#090D16', surface: '#161F33', surfaceAlt: '#1E293B', border: '#1B3853',
-  text: '#F8FAFC', textDim: '#94A3B8', textFaint: '#7C8BA1',
-  accent: '#38BDF8', accentText: '#090D16',
-  good: '#2DD4BF', warn: '#FBBF24', bad: '#F43F5E',
-  pace: '#38BDF8', watts: '#FBBF24', rate: '#A78BFA', heart: '#F43F5E',
-  force: '#38BDF8', forceAlt: '#8B5CF6',
-  zones: ['#64748B', '#2DD4BF', '#38BDF8', '#FBBF24', '#F43F5E'],
+  bg: '#0F3A38', surface: '#174846', surfaceAlt: '#215653', border: '#33706B',
+  text: '#F6F3E4', textDim: '#C6DAD0', textFaint: '#A9C6BB',
+  accent: '#FFD447', accentText: '#0F3A38', paint2: '#FF7D5C',
+  good: '#8CE5A6', warn: '#FFB74A', bad: '#FFA08C',
+  pace: '#FFD447', watts: '#FF9C7D', rate: '#8FD8F0', heart: '#FFA08C',
+  force: '#FFD447', forceAlt: '#8FD8F0',
+  zones: ['#A9C6BB', '#8CE5A6', '#8FD8F0', '#FFD447', '#FF9C7D'],
 };
 
-/** Ember: ink background, amber numbers, blue support. */
+/** Cedar: varnished hull brown, orange and cream. */
 const ember: Palette = {
   dark: true,
-  bg: '#110E0B', surface: '#1B1713', surfaceAlt: '#27211B', border: '#3A3128',
-  text: '#F5F6F8', textDim: '#B6BCC8', textFaint: '#7F8796',
-  accent: '#FFB224', accentText: '#2A1A00',
-  good: '#5FD68B', warn: '#FF8A4C', bad: '#F26D6D',
-  pace: '#FFB224', watts: '#9CC2FF', rate: '#C4A7FF', heart: '#F26D6D',
-  force: '#FFB224', forceAlt: '#5B8DEF',
-  zones: ['#7A8291', '#5FD68B', '#9CC2FF', '#FFB224', '#F26D6D'],
+  bg: '#47231A', surface: '#562D22', surfaceAlt: '#66392C', border: '#87523F',
+  text: '#FFF3E2', textDim: '#EBCFBB', textFaint: '#D9B49D',
+  accent: '#FFB13D', accentText: '#47231A', paint2: '#F3E6CF',
+  good: '#A8DF95', warn: '#FFD166', bad: '#FFB0A0',
+  pace: '#FFB13D', watts: '#F3E6CF', rate: '#9FD4E8', heart: '#FFB0A0',
+  force: '#FFB13D', forceAlt: '#9FD4E8',
+  zones: ['#D9B49D', '#A8DF95', '#9FD4E8', '#FFB13D', '#FFB0A0'],
 };
 
-/** Regatta: black and green. */
+/** Cerise: plum, bright pink and white. */
 const regatta: Palette = {
   dark: true,
-  bg: '#07100C', surface: '#101B15', surfaceAlt: '#1A2A21', border: '#24392D',
-  text: '#F2F5F3', textDim: '#B4BDB7', textFaint: '#7F8B83',
-  accent: '#3DDC84', accentText: '#04210F',
-  good: '#3DDC84', warn: '#F5C542', bad: '#F26D6D',
-  pace: '#3DDC84', watts: '#F5C542', rate: '#8FD3FF', heart: '#F26D6D',
-  force: '#3DDC84', forceAlt: '#B7F5CF',
-  zones: ['#7F8B83', '#3DDC84', '#8FD3FF', '#F5C542', '#F26D6D'],
+  bg: '#40173A', surface: '#502148', surfaceAlt: '#612C58', border: '#83467A',
+  text: '#FFF2F8', textDim: '#E9C9DD', textFaint: '#D5ABC7',
+  accent: '#FF9CC0', accentText: '#40173A', paint2: '#FFF2F8',
+  good: '#A0E3B4', warn: '#FFCB66', bad: '#FFB3A3',
+  pace: '#FF9CC0', watts: '#FFCB66', rate: '#A9CDFF', heart: '#FFB3A3',
+  force: '#FF9CC0', forceAlt: '#A9CDFF',
+  zones: ['#D5ABC7', '#A0E3B4', '#A9CDFF', '#FFCB66', '#FF9CC0'],
 };
 
-/** Boathouse: navy, blue and warm tan. */
+/** Isis: deep blue, sky and signal orange. */
 const boathouse: Palette = {
   dark: true,
-  bg: '#0D1826', surface: '#15263A', surfaceAlt: '#1D3350', border: '#2B4566',
-  text: '#F4ECDF', textDim: '#B9C4D2', textFaint: '#8496AC',
-  accent: '#4FA6FF', accentText: '#06203B',
-  good: '#6FD39A', warn: '#F0B45A', bad: '#F2767A',
-  pace: '#4FA6FF', watts: '#E3BC8C', rate: '#D6A06C', heart: '#F2767A',
-  force: '#4FA6FF', forceAlt: '#E3BC8C',
-  zones: ['#8496AC', '#6FD39A', '#4FA6FF', '#F0B45A', '#F2767A'],
+  bg: '#122C5C', surface: '#1B386D', surfaceAlt: '#26467F', border: '#3E629F',
+  text: '#F2F6FF', textDim: '#C7D6F2', textFaint: '#A9BEE4',
+  accent: '#9BD3FF', accentText: '#122C5C', paint2: '#FF7436',
+  good: '#93E3B0', warn: '#FFC457', bad: '#FFB0A8',
+  pace: '#9BD3FF', watts: '#FFB37F', rate: '#D5C2FF', heart: '#FFB0A8',
+  force: '#9BD3FF', forceAlt: '#FFB37F',
+  zones: ['#A9BEE4', '#93E3B0', '#9BD3FF', '#FFC457', '#FFB0A8'],
 };
 
-/** Chalk: warm light theme for bright rooms. */
+/** Duck egg: a light kit for bright rooms. */
 const chalk: Palette = {
   dark: false,
-  bg: '#F5F1EA', surface: '#FFFDF9', surfaceAlt: '#EAE3D7', border: '#D6CDBD',
-  text: '#1B1F24', textDim: '#4F5863', textFaint: '#6B7480',
-  accent: '#1F5FBF', accentText: '#FFFFFF',
-  good: '#1A8F5A', warn: '#B45309', bad: '#C8323C',
-  pace: '#1F5FBF', watts: '#B45309', rate: '#6D3FC4', heart: '#C8323C',
-  force: '#1F5FBF', forceAlt: '#8A94A3',
-  zones: ['#6B7480', '#1A8F5A', '#1F5FBF', '#B45309', '#C8323C'],
+  bg: '#D3E8E1', surface: '#E6F3EE', surfaceAlt: '#BFDAD1', border: '#93B8AC',
+  text: '#0C2B33', textDim: '#28464D', textFaint: '#3C595F',
+  accent: '#0D4A6B', accentText: '#F2FBF8', paint2: '#E2573B',
+  good: '#0F5F38', warn: '#7A4300', bad: '#A01F2B',
+  pace: '#0D4A6B', watts: '#7A4300', rate: '#5B3596', heart: '#A01F2B',
+  force: '#0D4A6B', forceAlt: '#A23A22',
+  zones: ['#3C595F', '#0F5F38', '#0D4A6B', '#7A4300', '#A01F2B'],
 };
 
+/** Ids are stored in settings, so they keep their old names. */
 export const THEMES = {
-  glacier: { name: 'Glacier Pulse', palette: glacier },
-  ember: { name: 'Ember', palette: ember },
-  regatta: { name: 'Regatta', palette: regatta },
-  boathouse: { name: 'Boathouse', palette: boathouse },
-  chalk: { name: 'Chalk', palette: chalk },
+  glacier: { name: 'Tideway', palette: glacier },
+  ember: { name: 'Cedar', palette: ember },
+  regatta: { name: 'Cerise', palette: regatta },
+  boathouse: { name: 'Isis', palette: boathouse },
+  chalk: { name: 'Duck egg', palette: chalk },
 } as const;
 
 export type ThemeId = keyof typeof THEMES;

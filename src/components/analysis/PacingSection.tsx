@@ -90,8 +90,8 @@ export function PacingSection({ record }: { record: WorkoutRecord }) {
             { label: 'Fade', value: `${pacing.fadePct > 0 ? '+' : ''}${pct(pacing.fadePct, 1)}`, tone: pacing.fadePct > 2 ? 'warn' : 'default' },
             { label: 'HR drift', value: pacing.hrDriftPct == null ? '–' : pct(pacing.hrDriftPct, 1) },
             { label: 'Lost to pacing', value: formatDelta(pacing.timeLostToPacingMs), tone: pacing.timeLostToPacingMs > 2000 ? 'warn' : 'default' },
-            { label: 'Fastest seg', value: pacing.segments[pacing.fastestSegment] ? `#${pacing.fastestSegment + 1}` : '–', tone: 'good' },
-            { label: 'Slowest seg', value: pacing.segments[pacing.slowestSegment] ? `#${pacing.slowestSegment + 1}` : '–', tone: 'bad' },
+            { label: 'Fastest part', value: pacing.segments[pacing.fastestSegment] ? `#${pacing.fastestSegment + 1}` : '–', tone: 'good' },
+            { label: 'Slowest part', value: pacing.segments[pacing.slowestSegment] ? `#${pacing.slowestSegment + 1}` : '–', tone: 'bad' },
           ]}
         />
       </Card>
@@ -104,7 +104,7 @@ export function PacingSection({ record }: { record: WorkoutRecord }) {
               <Chip key={m.key} label={m.label} selected={shown[m.key]} onPress={() => setShown((s) => ({ ...s, [m.key]: !s[m.key] }))} />
             ))}
         </View>
-        <Text size="xs" tone="faint">
+        <Text size="sm" tone="dim">
           Drag across a chart to read values.
         </Text>
         {shown.pace && pacing.paceSeries.length > 1 ? (
@@ -123,8 +123,8 @@ export function PacingSection({ record }: { record: WorkoutRecord }) {
               value={barMode}
               onChange={setBarMode}
               options={[
-                { value: 'avg', label: 'vs average' },
-                { value: 'plan', label: 'vs plan' },
+                { value: 'avg', label: 'Against average' },
+                { value: 'plan', label: 'Against plan' },
               ]}
             />
           ) : null}
@@ -152,7 +152,7 @@ export function PacingSection({ record }: { record: WorkoutRecord }) {
               return `${formatPace(s.avgPaceMsPer500, record.machineType)} · ${s.avgStrokeRate.toFixed(0)} spm · ${formatDistance(s.endM - s.startM)}`;
             }}
           />
-          <Text size="xs" tone="faint">
+          <Text size="sm" tone="dim">
             Pace delta per segment {barMode === 'plan' ? 'versus plan' : 'versus your average'}; green is faster. Tap a bar to select a segment.
           </Text>
           {seg ? (
@@ -161,7 +161,7 @@ export function PacingSection({ record }: { record: WorkoutRecord }) {
                 { label: `Segment ${seg.index + 1}`, value: formatDistance(seg.endM - seg.startM) },
                 { label: 'Time', value: formatDuration(seg.endMs - seg.startMs) },
                 { label: 'Pace', value: formatPace(seg.avgPaceMsPer500, record.machineType), tone: 'accent' },
-                { label: 'vs average', value: formatDelta(seg.deltaVsAvgMs), tone: seg.deltaVsAvgMs <= 0 ? 'good' : 'bad' },
+                { label: 'Against average', value: formatDelta(seg.deltaVsAvgMs), tone: seg.deltaVsAvgMs <= 0 ? 'good' : 'bad' },
                 { label: 'Rate', value: `${seg.avgStrokeRate.toFixed(0)} spm` },
                 { label: 'HR', value: seg.avgHeartRate ? `${seg.avgHeartRate.toFixed(0)} bpm` : '–' },
               ]}
@@ -199,7 +199,7 @@ export function PacingSection({ record }: { record: WorkoutRecord }) {
               { title: 'Rec', flex: 0.7, render: (_, i) => (intervals.hrRecovery[i] != null ? `−${intervals.hrRecovery[i]}` : '–') },
             ]}
           />
-          <Text size="xs" tone="faint">
+          <Text size="sm" tone="dim">
             Rec = heart-rate drop (bpm) during the rest after the rep.
           </Text>
           <InsightList insights={intervals.insights} />

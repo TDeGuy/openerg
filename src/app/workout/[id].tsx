@@ -9,10 +9,12 @@ import { PacingSection } from '@/components/analysis/PacingSection';
 import { CallsSection, SplitsSection, StrokeHeader, StrokeRow, ZonesSection } from '@/components/analysis/RecordTables';
 import { SummarySection } from '@/components/analysis/SummarySection';
 import { WorkoutActions } from '@/components/analysis/WorkoutActions';
-import { recordsFor } from '@/components/analysis/helpers';
+import { formatDate, recordsFor } from '@/components/analysis/helpers';
 import type { PersonalRecord, StrokeSample, WorkoutRecord } from '@/core/types';
 import { getWorkout, listWorkouts, useDbVersion } from '@/storage/db';
 import { useSettings } from '@/storage/settings';
+import { Blade } from '@/ui/Blade';
+import { bladeFor } from '@/ui/bladePattern';
 import { Button, Card, EmptyState, Screen, Segmented, Text } from '@/ui/kit';
 import { spacing, useTheme } from '@/ui/theme';
 
@@ -60,7 +62,7 @@ export default function WorkoutDetailScreen() {
       { value: 'strokes', label: 'Strokes' },
       { value: 'zones', label: 'Zones' },
     ];
-    if (record && record.coxCalls.length > 0) o.push({ value: 'calls', label: `Cox (${record.coxCalls.length})` });
+    if (record && record.coxCalls.length > 0) o.push({ value: 'calls', label: 'Cox' });
     return o;
   }, [record]);
 
@@ -90,10 +92,16 @@ export default function WorkoutDetailScreen() {
   }
 
   const header = (
-    <View style={{ gap: spacing.md, paddingBottom: section === 'strokes' ? 0 : spacing.md }}>
-      <Text size="xl" weight="700">
-        {record.title}
-      </Text>
+    <View style={{ gap: spacing.lg, paddingBottom: section === 'strokes' ? 0 : spacing.md }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+        <View style={{ flex: 1 }}>
+          <Text accessibilityRole="header" size="xxl" weight="800" numberOfLines={2} adjustsFontSizeToFit style={{ lineHeight: 48 }}>
+            {record.title}
+          </Text>
+          <Text tone="dim">{formatDate(record.startedAt)}</Text>
+        </View>
+        <Blade {...bladeFor(record)} width={112} />
+      </View>
       <Segmented options={options} value={section} onChange={setSection} />
       <Animated.View key={section} entering={FadeIn.duration(180)} style={{ gap: spacing.md }}>
       {section === 'summary' ? (
@@ -127,13 +135,13 @@ export default function WorkoutDetailScreen() {
 
   return (
     <Screen scroll={false} padded={false} edges={['left', 'right']}>
-      <Stack.Screen options={{ title: record.title }} />
+      <Stack.Screen options={{ title: '' }} />
       <FlatList
         data={section === 'strokes' ? record.strokes : EMPTY}
         keyExtractor={(s, i) => `${s.strokeNumber}-${i}`}
         renderItem={renderStroke}
         ListHeaderComponent={header}
-        contentContainerStyle={{ padding: spacing.lg, paddingBottom: spacing.xxl }}
+        contentContainerStyle={{ padding: spacing.lg, paddingBottom: spacing.xxl, width: '100%', maxWidth: 720, alignSelf: 'center' }}
         initialNumToRender={20}
         maxToRenderPerBatch={40}
         windowSize={11}

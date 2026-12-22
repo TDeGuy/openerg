@@ -1,9 +1,5 @@
-/**
- * Small shared UI kit. Screens should build from these so the app looks consistent.
- * Owned by the integrator — module agents must not edit this file; add screen-specific
- * components in your own folder instead.
- */
-import React, { useState } from 'react';
+/** Shared UI kit (see DESIGN.md). Screens build from these so the app looks like one thing. */
+import React, { createContext, useContext, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -20,10 +16,13 @@ import {
 import Animated from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { font, radius, spacing, useTheme } from './theme';
+import { Blade } from './Blade';
+import { font, radius, spacing, useTheme, type FontFace } from './theme';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
-const PRESS_TRANSITION = { transitionDuration: 160, transitionTimingFunction: 'ease-out' as const };
+const PRESS_TRANSITION = { transitionDuration: 120, transitionTimingFunction: 'ease-out' as const };
+/** Tells section titles they are inside a panel, which already has its own padding. */
+const InCard = createContext(false);
 
 type Tone = 'default' | 'dim' | 'faint' | 'accent' | 'good' | 'warn' | 'bad';
 
@@ -35,6 +34,9 @@ export function Text({
   ...rest
 }: TextProps & { tone?: Tone; size?: keyof typeof font.size; weight?: TextStyle['fontWeight'] }) {
   const t = useTheme();
+  const w = Number(weight ?? 400);
+  // Large heavy text is the display voice: titles and numbers.
+  const face: FontFace = (size === 'xl' || size === 'xxl' || size === 'huge') && w >= 600 ? font.display : w >= 700 ? font.bold : w >= 600 ? font.semibold : font.regular;
   const color = {
     default: t.text,
     dim: t.textDim,
@@ -44,7 +46,7 @@ export function Text({
     warn: t.warn,
     bad: t.bad,
   }[tone];
-  return <RNText {...rest} style={[{ color, fontSize: font.size[size], fontWeight: weight }, style]} />;
+  return <RNText {...rest} style={[{ color, fontSize: font.size[size], fontFamily: face }, style]} />;
 }
 
 /** Page wrapper: themed background, safe area, optional scroll. */
@@ -62,12 +64,12 @@ export function Screen({
   style?: StyleProp<ViewStyle>;
 }) {
   const t = useTheme();
-  const pad = padded ? { padding: spacing.lg, gap: spacing.md } : null;
+  const pad = padded ? { padding: spacing.lg, gap: spacing.lg } : null;
   return (
     <SafeAreaView edges={edges} style={{ flex: 1, backgroundColor: t.bg }}>
       {scroll ? (
         <ScrollView
-          contentContainerStyle={[pad, { paddingBottom: spacing.xxl }, style]}
+          contentContainerStyle={[pad, { paddingBottom: 48, width: '100%', maxWidth: 720, alignSelf: 'center' }, style]}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}>
           {children}
@@ -76,6 +78,18 @@ export function Screen({
         <View style={[{ flex: 1 }, pad, style]}>{children}</View>
       )}
     </SafeAreaView>
+  );
+}
+
+/** Large title at the top of a tab. */
+export function ScreenTitle({ children, right }: { children: string; right?: React.ReactNode }) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 52 }}>
+      <Text accessibilityRole="header" size="xxl" weight="800" numberOfLines={1} style={{ flex: 1, lineHeight: 50 }}>
+        {children}
+      </Text>
+      {right}
+    </View>
   );
 }
 
@@ -94,29 +108,30 @@ export function Card({
     backgroundColor: t.surface,
     borderRadius: radius.lg,
     borderCurve: 'continuous',
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: t.border,
     padding: spacing.lg,
-    gap: spacing.sm,
+    gap: spacing.md,
   };
+  const body = <InCard.Provider value={true}>{children}</InCard.Provider>;
   if (onPress) {
     return (
       <AnimatedPressable
+        accessibilityRole="button"
         onPress={onPress}
         onPressIn={() => setDown(true)}
         onPressOut={() => setDown(false)}
         style={[base, { opacity: down ? 0.75 : 1, transform: [{ scale: down ? 0.985 : 1 }], transitionProperty: ['opacity', 'transform'], ...PRESS_TRANSITION }, style]}>
-        {children}
+        {body}
       </AnimatedPressable>
     );
   }
-  return <View style={[base, style]}>{children}</View>;
+  return <View style={[base, style]}>{body}</View>;
 }
 
 export function SectionTitle({ children, right }: { children: React.ReactNode; right?: React.ReactNode }) {
+  const inCard = useContext(InCard);
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: spacing.sm }}>
-      <Text size="sm" tone="dim" weight="700" style={{ textTransform: 'uppercase', letterSpacing: 0.8 }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm, marginTop: inCard ? 0 : spacing.md, marginBottom: inCard ? 0 : -spacing.sm }}>
+      <Text accessibilityRole="header" size="lg" weight="700" style={{ flexShrink: 1 }}>
         {children}
       </Text>
       {right}
@@ -144,10 +159,11 @@ export function Button({
   const t = useTheme();
   const [down, setDown] = useState(false);
   const bg = { primary: t.accent, secondary: t.surfaceAlt, ghost: 'transparent', danger: t.bad }[variant];
-  const fg = { primary: t.accentText, secondary: t.text, ghost: t.accent, danger: t.dark ? t.bg : '#FFFFFF' }[variant];
+  const fg = { primary: t.accentText, secondary: t.text, ghost: t.accent, danger: t.bg }[variant];
   return (
     <AnimatedPressable
       accessibilityRole="button"
+      accessibilityState={{ disabled: !!disabled, busy: !!loading }}
       disabled={disabled || loading}
       onPress={onPress}
       onPressIn={() => setDown(true)}
@@ -155,24 +171,24 @@ export function Button({
       style={[
         {
           backgroundColor: bg,
-          borderRadius: radius.lg,
+          borderRadius: radius.md,
           borderCurve: 'continuous',
-          paddingVertical: small ? spacing.sm : spacing.md + 2,
+          paddingVertical: small ? spacing.sm : spacing.md,
           paddingHorizontal: small ? spacing.md : spacing.lg,
           alignItems: 'center',
           justifyContent: 'center',
           flexDirection: 'row',
           gap: spacing.sm,
-          opacity: disabled ? 0.4 : down ? 0.75 : 1,
+          opacity: disabled ? 0.45 : down ? 0.8 : 1,
           transform: [{ scale: down && !disabled ? 0.97 : 1 }],
           transitionProperty: ['opacity', 'transform'],
           ...PRESS_TRANSITION,
-          minHeight: small ? 36 : 48,
+          minHeight: small ? 44 : 52,
         },
         style,
       ]}>
       {loading ? <ActivityIndicator color={fg} /> : null}
-      <RNText style={{ color: fg, fontWeight: '700', fontSize: small ? font.size.sm : font.size.md }}>{title}</RNText>
+      <RNText numberOfLines={2} style={{ color: fg, fontFamily: font.bold, fontSize: small ? font.size.sm : font.size.md, textAlign: 'center', flexShrink: 1 }}>{title}</RNText>
     </AnimatedPressable>
   );
 }
@@ -197,11 +213,11 @@ export function Stat({
 }) {
   return (
     <View style={[{ alignItems: align === 'center' ? 'center' : 'flex-start' }, style]}>
-      <Text size="xs" tone="faint" weight="700" style={{ textTransform: 'uppercase', letterSpacing: 0.6 }}>
+      <Text size="xs" tone="dim" numberOfLines={1}>
         {label}
       </Text>
       <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 3 }}>
-        <Text size={size} tone={tone} style={font.metric} numberOfLines={1} adjustsFontSizeToFit>
+        <Text size={size} tone={tone} weight="800" style={font.metric} numberOfLines={1} adjustsFontSizeToFit>
           {value}
         </Text>
         {unit ? (
@@ -214,65 +230,61 @@ export function Stat({
   );
 }
 
-export function Chip({
-  label,
-  selected,
-  onPress,
-  color,
-}: {
-  label: string;
-  selected?: boolean;
-  onPress?: () => void;
-  color?: string;
-}) {
+/** An on/off choice that stands alone, such as a filter. For one-of-several, use Segmented. */
+export function Chip({ label, selected, onPress, color }: { label: string; selected?: boolean; onPress?: () => void; color?: string }) {
   const t = useTheme();
-  const c = color ?? t.accent;
   return (
-    <AnimatedPressable
+    <Pressable
       onPress={onPress}
       accessibilityRole="button"
       accessibilityState={{ selected: !!selected }}
-      hitSlop={7}
-      style={{
+      style={({ pressed }) => ({
+        minHeight: 44,
+        justifyContent: 'center',
         paddingHorizontal: spacing.md,
-        paddingVertical: 6,
-        borderRadius: radius.pill,
+        borderRadius: radius.md,
         borderCurve: 'continuous',
-        borderWidth: 1,
-        borderColor: selected ? c : t.border,
-        backgroundColor: selected ? c + '26' : 'transparent',
-        transitionProperty: ['backgroundColor', 'borderColor'],
-        ...PRESS_TRANSITION,
-      }}>
-      <Animated.Text
-        style={{
-          color: selected ? c : t.textDim,
-          fontSize: font.size.sm,
-          fontWeight: '600',
-          transitionProperty: 'color',
-          ...PRESS_TRANSITION,
-        }}>
+        backgroundColor: selected ? (color ?? t.accent) : t.surfaceAlt,
+        opacity: pressed ? 0.8 : 1,
+      })}>
+      <Text size="sm" weight="600" style={{ color: selected ? (color ? t.bg : t.accentText) : t.text }}>
         {label}
-      </Animated.Text>
-    </AnimatedPressable>
+      </Text>
+    </Pressable>
   );
 }
 
-/** Horizontal wrap of chips acting as a single-select. */
-export function Segmented<T extends string>({
-  options,
-  value,
-  onChange,
-}: {
-  options: { value: T; label: string }[];
-  value: T;
-  onChange: (v: T) => void;
-}) {
+/** One of several. A single joined control; it scrolls sideways when the choices do not fit. */
+export function Segmented<T extends string>({ options, value, onChange }: { options: { value: T; label: string }[]; value: T; onChange: (v: T) => void }) {
+  const t = useTheme();
   return (
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
-      {options.map((o) => (
-        <Chip key={o.value} label={o.label} selected={o.value === value} onPress={() => onChange(o.value)} />
-      ))}
+    <View style={{ backgroundColor: t.surfaceAlt, borderRadius: radius.md, borderCurve: 'continuous', overflow: 'hidden' }}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, padding: 4 }}>
+        {options.map((o) => {
+          const on = o.value === value;
+          return (
+            <Pressable
+              key={o.value}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: on }}
+              onPress={() => onChange(o.value)}
+              style={({ pressed }) => ({
+                flexGrow: 1,
+                minHeight: 40,
+                alignItems: 'center',
+                justifyContent: 'center',
+                paddingHorizontal: spacing.md,
+                borderRadius: radius.md - 3,
+                backgroundColor: on ? t.accent : 'transparent',
+                opacity: pressed && !on ? 0.6 : 1,
+              })}>
+              <Text size="sm" weight={on ? '700' : '600'} numberOfLines={1} style={{ color: on ? t.accentText : t.text }}>
+                {o.label}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
     </View>
   );
 }
@@ -291,11 +303,11 @@ export function Row({
 }) {
   const [down, setDown] = useState(false);
   const body = (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 40 }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 48 }}>
       <View style={{ flex: 1 }}>
         <Text>{label}</Text>
         {hint ? (
-          <Text size="sm" tone="faint">
+          <Text size="sm" tone="dim">
             {hint}
           </Text>
         ) : null}
@@ -306,6 +318,7 @@ export function Row({
   if (!onPress) return body;
   return (
     <AnimatedPressable
+      accessibilityRole="button"
       onPress={onPress}
       onPressIn={() => setDown(true)}
       onPressOut={() => setDown(false)}
@@ -317,7 +330,7 @@ export function Row({
 
 export function Toggle({ value, onChange }: { value: boolean; onChange: (v: boolean) => void }) {
   const t = useTheme();
-  return <Switch value={value} onValueChange={onChange} trackColor={{ true: t.accent, false: t.border }} />;
+  return <Switch value={value} onValueChange={onChange} trackColor={{ true: t.accent, false: t.border }} thumbColor={value ? t.accentText : t.text} ios_backgroundColor={t.border} />;
 }
 
 export function Divider() {
@@ -327,15 +340,12 @@ export function Divider() {
 
 export function EmptyState({ title, detail, action }: { title: string; detail?: string; action?: React.ReactNode }) {
   return (
-    <View style={{ alignItems: 'center', padding: spacing.xl, gap: spacing.sm }}>
-      <Text size="lg" weight="700" style={{ textAlign: 'center' }}>
+    <View style={{ paddingVertical: spacing.xxl, gap: spacing.md, alignItems: 'flex-start' }}>
+      <Blade pattern="plain" width={112} />
+      <Text size="xl" weight="800">
         {title}
       </Text>
-      {detail ? (
-        <Text tone="dim" style={{ textAlign: 'center' }}>
-          {detail}
-        </Text>
-      ) : null}
+      {detail ? <Text tone="dim">{detail}</Text> : null}
       {action}
     </View>
   );

@@ -85,18 +85,18 @@ export function WorkoutActions({ record }: { record: WorkoutRecord }) {
     <>
     <UploadCard workoutId={record.id} variant="detail" />
     <Card>
-      <SectionTitle>Actions</SectionTitle>
+      <SectionTitle>Do more with it</SectionTitle>
       <View style={{ flexDirection: 'row', gap: spacing.sm }}>
         <Button title="Row again" onPress={() => start(false)} loading={busy === 'again'} style={{ flex: 1 }} />
         <Button title="Race as ghost" variant="secondary" onPress={() => start(true)} loading={busy === 'ghost'} style={{ flex: 1 }} />
       </View>
-      <Text size="xs" tone="faint">
+      <Text size="sm" tone="dim">
         {planOfRecord(record) ? 'Row again programs the same workout on the PM.' : 'This was a just-row session; Row again starts a free row.'} Race as ghost puts
         this performance on the water as your pace boat.
       </Text>
       <Divider />
       <Text size="sm" tone="dim">
-        Export (CSV stroke data, TCX for Strava / Concept2 Logbook / TrainingPeaks, or raw JSON)
+        Export as a spreadsheet (CSV), a training file (TCX) or raw data (JSON)
       </Text>
       <View style={{ flexDirection: 'row', gap: spacing.sm }}>
         {(['csv', 'tcx', 'json'] as ExportFormat[]).map((f) => (
@@ -104,7 +104,7 @@ export function WorkoutActions({ record }: { record: WorkoutRecord }) {
         ))}
       </View>
       <Divider />
-      <Button title={picking ? 'Hide workouts' : 'Compare with…'} variant="secondary" onPress={() => setPicking((p) => !p)} />
+      <Button title={picking ? 'Hide workouts' : 'Compare with another'} variant="secondary" onPress={() => setPicking((p) => !p)} />
       {picking ? (
         others == null ? (
           <Text tone="dim">Loading…</Text>
@@ -116,7 +116,7 @@ export function WorkoutActions({ record }: { record: WorkoutRecord }) {
               <Row
                 key={w.id}
                 label={w.title}
-                hint={`${formatDate(w.startedAt, false)} · ${formatDistance(w.distanceM)} · ${formatDuration(w.elapsedMs)}`}
+                hint={`${formatDate(w.startedAt, false)}, ${formatDistance(w.distanceM)}, ${formatDuration(w.elapsedMs)}`}
                 onPress={() => router.push(`/compare?a=${encodeURIComponent(record.id)}&b=${encodeURIComponent(w.id)}`)}
               />
             ))}

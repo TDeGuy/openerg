@@ -12,7 +12,6 @@ import { formatDuration, formatPace } from '@/core/units';
 import { useSession } from '@/session';
 import { useSettings } from '@/storage/settings';
 import { Text } from '@/ui/kit';
-import { ShellIcon } from '@/ui/ShellIcon';
 import { font, radius, spacing, useTheme } from '@/ui/theme';
 
 import { ForceCurvePanel } from './ForceCurve';
@@ -90,9 +89,9 @@ function toneColor(t: ReturnType<typeof useTheme>, tone: LiveTone | undefined, z
 }
 
 /** A tile that scales its numbers to its box. */
-export const MetricTile = memo(function MetricTile({ label, value, unit, tone, zone, width, height }: TileValue & { width: number; height: number }) {
+export const MetricTile = memo(function MetricTile({ label, value, unit, tone, zone, width, height, lead }: TileValue & { width: number; height: number; /** The page's main number: painted. */ lead?: boolean }) {
   const t = useTheme();
-  const color = toneColor(t, tone, zone);
+  const color = lead ? t.accentText : toneColor(t, tone, zone);
   const f = tileFonts(width, height, value.length);
   return (
     <View
@@ -101,20 +100,17 @@ export const MetricTile = memo(function MetricTile({ label, value, unit, tone, z
       style={{
         width,
         height,
-        backgroundColor: t.surface,
-        // Dark themes: no border (a tone-tinted hairline read as a stray 1px light edge); the surface colour
-        // separates the tile. Light themes keep a plain border because white-on-near-white tiles vanish.
+        backgroundColor: lead ? t.accent : t.surface,
         borderRadius: radius.md,
-        borderWidth: t.dark ? 0 : 1,
-        borderColor: t.border,
-        paddingHorizontal: spacing.sm,
+        borderCurve: 'continuous',
+        paddingHorizontal: spacing.md,
         justifyContent: 'center',
         overflow: 'hidden',
       }}>
-      <Text numberOfLines={1} tone="faint" weight="700" style={{ fontSize: f.label, lineHeight: f.label * 1.3, textTransform: 'uppercase', letterSpacing: 0.6 }}>
-        {unit ? `${label} · ${unit}` : label}
+      <Text numberOfLines={1} weight="600" style={{ color: lead ? t.accentText : t.textDim, fontSize: f.label, lineHeight: f.label * 1.3 }}>
+        {unit ? `${label} ${unit}` : label}
       </Text>
-      <Text numberOfLines={1} adjustsFontSizeToFit style={[font.metric, { color, fontSize: f.value, lineHeight: f.value * 1.1 }]}>
+      <Text numberOfLines={1} adjustsFontSizeToFit style={[font.metric, { color, fontSize: f.value, lineHeight: f.value * 1.02 }]}>
         {value}
       </Text>
     </View>
@@ -157,7 +153,7 @@ export function PageLayout({
             renderTile(v, i, L.tiles[i], L.tiles)
           ) : (
             <View style={abs(L.tiles[i])}>
-              <MetricTile {...v} width={L.tiles[i].w} height={L.tiles[i].h} />
+              <MetricTile {...v} width={L.tiles[i].w} height={L.tiles[i].h} lead={i === 0} />
             </View>
           )}
         </React.Fragment>
@@ -305,7 +301,7 @@ const StrokeGraph = memo(function StrokeGraph({ kind, width, height, options }: 
       <View style={{ height: 20, flexDirection: 'row', gap: spacing.md, alignItems: 'center' }}>
         {series.map((se) => (
           <Text key={se.label} size="xs" weight="700" style={{ color: se.color }}>
-            {se.label.toUpperCase()} {se.format(se.values[se.values.length - 1] ?? 0)}
+            {se.label} {se.format(se.values[se.values.length - 1] ?? 0)}
           </Text>
         ))}
         <Text size="xs" tone="faint" style={{ marginLeft: 'auto' }}>
@@ -373,7 +369,7 @@ export const SplitsTable = memo(function SplitsTable({ height }: { height: numbe
       <View style={{ height: ROW_H, flexDirection: 'row', alignItems: 'center' }}>
         {COLS.map((c, i) => (
           <Text key={c} size="xs" tone="faint" weight="700" style={{ flex: i === 0 ? 0.5 : 1, textAlign: i === 0 ? 'left' : 'right' }}>
-            {c.toUpperCase()}
+            {c}
           </Text>
         ))}
       </View>
@@ -409,27 +405,27 @@ export const RestPanel = memo(function RestPanel({ width, height }: { width: num
   const undefinedRest = m.intervalType === 'rest-undefined' || (plan?.intervals?.[plan.repeatForever ? 0 : repIndex(plan, m)]?.undefinedRest ?? false);
   const tgt = next?.def.target ?? plan?.target;
   const targetBits = [tgt?.paceMsPer500 ? `@ ${formatPace(tgt.paceMsPer500, machine)}` : null, tgt?.strokeRate ? `${tgt.strokeRate} spm` : null].filter(Boolean);
-  const big = Math.max(40, Math.min(height * 0.45, width * 0.3));
+  const big = Math.max(48, Math.min(height * 0.55, width * 0.32));
   return (
     <View
       accessibilityLiveRegion="polite"
-      style={{ width, height, backgroundColor: t.warn + '22', borderColor: t.warn, borderWidth: 1, borderRadius: radius.lg, padding: spacing.lg, alignItems: 'center', justifyContent: 'center', gap: spacing.xs }}>
-      <Text weight="800" tone="warn" style={{ letterSpacing: 6, fontSize: Math.min(40, big * 0.3) }}>
-        REST
+      style={{ width, height, backgroundColor: t.surface, borderRadius: radius.lg, padding: spacing.lg, alignItems: 'center', justifyContent: 'center', gap: spacing.xs }}>
+      <Text size="xl" weight="800" tone="warn">
+        Paddle light
       </Text>
       {undefinedRest ? (
         <Text size="xl" weight="700" style={{ textAlign: 'center' }}>
           Start rowing when you are ready
         </Text>
       ) : (
-        <Text style={[font.metric, { color: t.text, fontSize: big, lineHeight: big * 1.1 }]} numberOfLines={1} adjustsFontSizeToFit>
+        <Text style={[font.metric, { color: t.text, fontSize: big, lineHeight: big * 1.02 }]} numberOfLines={1} adjustsFontSizeToFit>
           {formatDuration(m.restTimeRemainingMs, { tenths: false })}
         </Text>
       )}
       <Text size="xl" tone="dim" style={{ textAlign: 'center' }} numberOfLines={2} adjustsFontSizeToFit>
         {next
-          ? `Next: ${repLabel(next.index, next.total)} · ${formatIntervalValue(next.def)}${targetBits.length ? ` ${targetBits.join(' · ')}` : ''}`
-          : 'Last interval done'}
+          ? `Next, ${repLabel(next.index, next.total)}: ${formatIntervalValue(next.def)}${targetBits.length ? ` ${targetBits.join(', ')}` : ''}`
+          : 'That was the last one'}
       </Text>
     </View>
   );
@@ -438,13 +434,12 @@ export const RestPanel = memo(function RestPanel({ width, height }: { width: num
 export function WaitingPanel() {
   const t = useTheme();
   return (
-    <View style={{ backgroundColor: t.surface, borderColor: t.accent, borderWidth: 1, borderRadius: radius.lg, padding: spacing.lg, alignItems: 'center', gap: spacing.xs, maxWidth: 420 }}>
-      <ShellIcon size={32} color={t.accent} />
-      <Text size="xxl" weight="800" tone="accent">
-        Row to begin
+    <View style={{ backgroundColor: t.accent, borderRadius: radius.lg, borderCurve: 'continuous', paddingVertical: spacing.xl, paddingHorizontal: spacing.xxl, maxWidth: 460 }}>
+      <Text size="huge" weight="800" style={{ color: t.accentText, lineHeight: 68 }}>
+        Sit ready
       </Text>
-      <Text tone="dim" style={{ textAlign: 'center' }}>
-        The monitor is armed — the clock starts on your first stroke.
+      <Text weight="600" style={{ color: t.accentText }}>
+        The clock starts on your first stroke.
       </Text>
     </View>
   );
@@ -459,13 +454,13 @@ export function ConnectionBanner() {
   if (status === 'connected') return null;
   const reconnecting = status === 'reconnecting' || status === 'connecting';
   const color = reconnecting ? t.warn : t.bad;
-  const text = reconnecting ? 'Connection lost — reconnecting…' : status === 'error' ? `Erg error: ${error ?? 'unknown'}` : 'Erg disconnected';
+  const text = reconnecting ? 'Connection lost. Reconnecting, keep rowing' : status === 'error' ? `Erg error: ${error ?? 'unknown'}` : 'Erg disconnected';
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`${text}. Tap to open connection settings.`}
       onPress={() => router.push('/connect')}
-      style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 44, paddingHorizontal: spacing.md, borderRadius: radius.md, backgroundColor: t.surface, borderWidth: 1, borderColor: color }}>
+      style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 44, paddingHorizontal: spacing.md, borderRadius: radius.md, backgroundColor: t.surface, borderWidth: 1.5, borderColor: color }}>
       <Ionicons name={reconnecting ? 'sync' : 'bluetooth'} size={20} color={color} />
       <Text weight="700" style={{ color, flex: 1 }}>
         {text}
