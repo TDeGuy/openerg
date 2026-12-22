@@ -29,9 +29,9 @@ export function SplitsSection({ record }: { record: WorkoutRecord }) {
           { title: 'Time', flex: 1.15, render: (s) => formatDuration(s.splitTimeMs) },
           { title: 'Dist', flex: 1.05, render: (s) => formatDistance(s.splitDistanceM) },
           { title: 'Pace', flex: 1, render: (s) => formatPace(s.avgPaceMsPer500, record.machineType) },
-          { title: 'W', flex: 0.6, render: (s) => (s.avgWatts > 0 ? s.avgWatts.toFixed(0) : '–') },
-          { title: 'spm', flex: 0.55, render: (s) => (s.avgStrokeRate > 0 ? s.avgStrokeRate.toFixed(0) : '–') },
-          { title: 'HR', flex: 0.55, render: (s) => (s.avgHeartRate ? s.avgHeartRate.toFixed(0) : '–') },
+          { title: 'W', flex: 0.7, render: (s) => (s.avgWatts > 0 ? s.avgWatts.toFixed(0) : '–') },
+          { title: 'spm', flex: 0.6, render: (s) => (s.avgStrokeRate > 0 ? s.avgStrokeRate.toFixed(0) : '–') },
+          { title: 'HR', flex: 0.7, render: (s) => (s.avgHeartRate ? s.avgHeartRate.toFixed(0) : '–') },
         ]}
       />
       {hasRest ? (

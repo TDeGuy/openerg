@@ -45,6 +45,8 @@ export default function TrendsScreen() {
 
   // Simulator rows and other machines never count in any stat.
   const all = useMemo(() => statsPool(items ?? [], machine), [items, machine]);
+  // Most people only row, so the switch appears once a SkiErg or BikeErg piece exists.
+  const otherMachines = useMemo(() => machine !== 'rower' || (items ?? []).some((w) => w.machineType === 'skierg' || w.machineType === 'bikeerg'), [items, machine]);
   const fmtPace = useCallback((v: number) => formatPace(v, machine), [machine]);
   const paceTick = useCallback((v: number) => fmtPace(v).replace(/\.\d$/, ''), [fmtPace]);
   const points = useMemo(() => trends(all, period).sort((a, b) => a.periodStart - b.periodStart).slice(-12), [all, period]);
@@ -93,15 +95,17 @@ export default function TrendsScreen() {
   return (
     <Screen>
       <ScreenTitle>Trends</ScreenTitle>
-      <Segmented
-        value={machine}
-        onChange={setMachine}
-        options={[
-          { value: 'rower', label: 'Row' },
-          { value: 'skierg', label: 'Ski' },
-          { value: 'bikeerg', label: 'Bike' },
-        ]}
-      />
+      {otherMachines ? (
+        <Segmented
+          value={machine}
+          onChange={setMachine}
+          options={[
+            { value: 'rower', label: 'Row' },
+            { value: 'skierg', label: 'Ski' },
+            { value: 'bikeerg', label: 'Bike' },
+          ]}
+        />
+      ) : null}
       {all.length === 0 ? (
         <EmptyState
           title="No training yet"
@@ -165,9 +169,8 @@ export default function TrendsScreen() {
                 columns={[
                   { title: 'Event', flex: 1.1, align: 'left', render: (r) => eventLabel(r.event) },
                   { title: 'Result', flex: 1.2, render: (r) => (r.eventType === 'distance' ? formatDuration(r.result) : formatDistance(r.result)), tone: () => 'accent' },
-                  { title: `Pace ${paceUnit(machine)}`, render: (r) => fmtPace(r.paceMsPer500) },
-                  { title: 'W', flex: 0.6, render: (r) => r.watts.toFixed(0) },
-                  { title: 'Date', flex: 1.1, render: (r) => formatShortDate(r.achievedAt) + `/${String(new Date(r.achievedAt).getFullYear()).slice(2)}` },
+                  { title: 'Pace', render: (r) => fmtPace(r.paceMsPer500) },
+                  { title: 'Date', render: (r) => formatShortDate(r.achievedAt) + `/${String(new Date(r.achievedAt).getFullYear()).slice(2)}` },
                 ]}
               />
             )}
@@ -187,7 +190,7 @@ export default function TrendsScreen() {
                 )}
               </>
             ) : (
-              <Text tone="dim">Row a standard event (500m, 2k, 5k, 30:00 …) to track your progression.</Text>
+              <Text tone="dim">Row a standard distance such as 500m, 2k or 5k to track it here.</Text>
             )}
           </Card>
 

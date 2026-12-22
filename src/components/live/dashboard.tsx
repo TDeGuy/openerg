@@ -88,6 +88,9 @@ function toneColor(t: ReturnType<typeof useTheme>, tone: LiveTone | undefined, z
   }
 }
 
+/** "Rate spm", "Distance (m)", and just "Watts", which names its own unit. */
+const withUnit = (label: string, unit?: string) => (!unit || unit === 'W' ? label : unit === 'm' ? `${label} (m)` : `${label} ${unit}`);
+
 /** A tile that scales its numbers to its box. */
 export const MetricTile = memo(function MetricTile({ label, value, unit, tone, zone, width, height, lead }: TileValue & { width: number; height: number; /** The page's main number: painted. */ lead?: boolean }) {
   const t = useTheme();
@@ -104,15 +107,18 @@ export const MetricTile = memo(function MetricTile({ label, value, unit, tone, z
         borderRadius: radius.md,
         borderCurve: 'continuous',
         paddingHorizontal: spacing.md,
-        justifyContent: 'center',
+        paddingVertical: 4,
         overflow: 'hidden',
       }}>
       <Text numberOfLines={1} weight="600" style={{ color: lead ? t.accentText : t.textDim, fontSize: f.label, lineHeight: f.label * 1.3 }}>
-        {unit ? `${label} ${unit}` : label}
+        {withUnit(label, unit)}
       </Text>
-      <Text numberOfLines={1} adjustsFontSizeToFit style={[font.metric, { color, fontSize: f.value, lineHeight: f.value * 1.02 }]}>
-        {value}
-      </Text>
+      {/* The label stays put; only the number is centred, so nothing jumps when its size changes. */}
+      <View style={{ flex: 1, justifyContent: 'center' }}>
+        <Text numberOfLines={1} adjustsFontSizeToFit style={[font.metric, { color, fontSize: f.value, lineHeight: f.value * 1.02 }]}>
+          {value}
+        </Text>
+      </View>
     </View>
   );
 });

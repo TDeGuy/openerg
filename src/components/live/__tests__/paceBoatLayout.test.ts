@@ -32,7 +32,7 @@ describe('pace boat layout', () => {
     expect(layoutBoats(500, null, pace).paceX).toBeGreaterThanOrEqual(0.03);
   });
   it('words the gap', () => {
-    expect(gapText({ gapM: 12.3, gapMs: 3100, targetPaceMsPer500: pace, label: 'Ghost' })).toEqual({ main: '12 m · 3.1 s', sub: 'ahead of Ghost', tone: 'good' });
+    expect(gapText({ gapM: 12.3, gapMs: 3100, targetPaceMsPer500: pace, label: 'Ghost' })).toEqual({ main: '12 m, 3.1 s', sub: 'ahead of Ghost', tone: 'good' });
     expect(gapText({ gapM: -4.2, gapMs: -1000, targetPaceMsPer500: pace, label: '' }).sub).toBe('behind pace boat');
     expect(gapText({ gapM: 0.2, gapMs: 0, targetPaceMsPer500: pace, label: 'X' }).main).toBe('Level');
   });

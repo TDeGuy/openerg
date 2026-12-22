@@ -149,7 +149,7 @@ export function PacingSection({ record }: { record: WorkoutRecord }) {
             onPressBar={setPicked}
             describe={(i) => {
               const s = pacing.segments[i];
-              return `${formatPace(s.avgPaceMsPer500, record.machineType)} · ${s.avgStrokeRate.toFixed(0)} spm · ${formatDistance(s.endM - s.startM)}`;
+              return `${formatPace(s.avgPaceMsPer500, record.machineType)}, ${s.avgStrokeRate.toFixed(0)} spm, ${formatDistance(s.endM - s.startM)}`;
             }}
           />
           <Text size="sm" tone="dim">

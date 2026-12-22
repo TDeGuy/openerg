@@ -24,7 +24,7 @@ export function buildGhost(record: WorkoutRecord): GhostTrack | null {
   const d = new Date(record.startedAt);
   const last = points[points.length - 1];
   return {
-    label: `Ghost · ${d.getDate()} ${MONTHS[d.getMonth()]}`,
+    label: `Ghost, ${d.getDate()} ${MONTHS[d.getMonth()]}`,
     points,
     avgPaceMsPer500: record.avgPaceMsPer500 || paceFromTimeDistance(last.w, last.d),
   };

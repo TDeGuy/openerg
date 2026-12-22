@@ -61,7 +61,7 @@ describe('ghost', () => {
   it('reports gap in metres and ms versus the previous piece', () => {
     const g = buildGhost({ startedAt: Date.UTC(2026, 2, 12, 12), splits: [], avgPaceMsPer500: 120_000,
       strokes: [stroke(1, 60_000, 250), stroke(2, 120_000, 500)] } as unknown as WorkoutRecord)!;
-    expect(g.label).toBe('Ghost · 12 Mar');
+    expect(g.label).toBe('Ghost, 12 Mar');
     const b = computeGhostBoat(g, 60_000, 260);
     expect(b.gapM).toBeCloseTo(10);
     expect(b.gapMs).toBeCloseTo(2400);

@@ -84,7 +84,7 @@ export default function ProfileScreen() {
           <Field flex label="Height (cm)" value={height} onChangeText={setHeight} keyboardType="number-pad" error={h === undefined ? '100–250 cm' : null} />
         </View>
         <Field label="Birth year" value={birth} onChangeText={setBirth} keyboardType="number-pad" placeholder="1990" error={b === undefined ? `1900–${year - 5}` : null} />
-        <Text size="xs" tone="faint" weight="700" style={{ textTransform: 'uppercase', letterSpacing: 0.6 }}>
+        <Text size="sm" tone="dim">
           Sex
         </Text>
         <Segmented
@@ -97,8 +97,8 @@ export default function ProfileScreen() {
             { value: 'other', label: 'Other' },
           ]}
         />
-        <Text size="xs" tone="faint">
-          Weight powers W/kg, weight-adjusted results and calorie estimates. Height refines stroke-length analysis.
+        <Text size="sm" tone="dim">
+          Weight is used for W/kg, weight-adjusted results and calories. Height is used for stroke length.
         </Text>
       </Card>
 
@@ -131,7 +131,7 @@ export default function ProfileScreen() {
           keyboardType="numbers-and-punctuation"
           placeholder="7:30.0"
           error={twoKOk ? null : 'Use m:ss.t between 4:00 and 20:00'}
-          hint={`${twoK ? `${formatPace(twoK / 4)} /500m — used for training zones and coxswain targets. ` : 'Used for training zones. '}Updates automatically when you row a faster 2k on the RowErg (simulator rows excluded).`}
+          hint={`${twoK ? `That is ${formatPace(twoK / 4)} /500m. ` : ''}Sets your training zones and coxswain targets, and updates itself when you row a faster 2k.`}
         />
       </Card>
       <Button title="Save profile" onPress={save} disabled={!valid} />

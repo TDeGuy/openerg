@@ -6,7 +6,7 @@ import Svg, { Path } from 'react-native-svg';
 
 import { errorMessage, IconButton } from '@/components/live/common';
 import { HomePicker } from '@/components/live/HomePicker';
-import { StartSheet, totalsLine } from '@/components/live/plans';
+import { StartSheet, planSubtitle } from '@/components/live/plans';
 import { startOrConnect } from '@/components/live/start';
 import type { WorkoutListItem, WorkoutPlan } from '@/core/types';
 import { formatDuration, formatPace, paceUnit } from '@/core/units';
@@ -86,7 +86,7 @@ function ConnectionLine() {
 function JustRowBlade() {
   const t = useTheme();
   const { width } = useWindowDimensions();
-  const w = Math.min(width, 720);
+  const w = Math.min(width, 440);
   // The blade starts at x=38 of its 100-wide canvas; draw it large enough that the blade alone fills the row.
   const scale = (w - spacing.lg - 44) / 60.4;
   const h = 40 * scale * 0.86;
@@ -147,9 +147,11 @@ function PlanRow({ title, plans, onPick }: { title: string; plans: WorkoutPlan[]
             <Text weight="700" numberOfLines={1}>
               {p.name || planTitle(p)}
             </Text>
-            <Text size="sm" tone="dim" numberOfLines={1}>
-              {p.name && p.name !== planTitle(p) ? planTitle(p) : totalsLine(p)}
-            </Text>
+            {planSubtitle(p) ? (
+              <Text size="sm" tone="dim" numberOfLines={1}>
+                {planSubtitle(p)}
+              </Text>
+            ) : null}
           </Tile>
         ))}
       </ScrollView>

@@ -69,19 +69,19 @@ export default function CoxswainSettingsScreen() {
     <Screen edges={['left', 'right']}>
       <Stack.Screen options={{ title: 'Coxswain' }} />
       <Card>
-        <Row label="Coxswain" hint="Live coaching calls during workouts" right={<Toggle value={cox.enabled} onChange={(v) => set({ enabled: v })} />} />
+        <Row label="Coxswain" hint="Coaching calls while you row" right={<Toggle value={cox.enabled} onChange={(v) => set({ enabled: v })} />} />
         <Divider />
-        <Row label="Voice" hint="Speak calls aloud" right={<Toggle value={cox.voiceEnabled} onChange={(v) => set({ voiceEnabled: v })} />} />
+        <Row label="Speak calls" hint="Through the phone or your headphones" right={<Toggle value={cox.voiceEnabled} onChange={(v) => set({ voiceEnabled: v })} />} />
         <Divider />
-        <Row label="Banner" hint="Show calls on screen" right={<Toggle value={cox.bannerEnabled} onChange={(v) => set({ bannerEnabled: v })} />} />
+        <Row label="Show calls" hint="As a banner while you row" right={<Toggle value={cox.bannerEnabled} onChange={(v) => set({ bannerEnabled: v })} />} />
         <Divider />
-        <Row label="Haptics" hint="Vibrate on urgent calls" right={<Toggle value={cox.hapticsEnabled} onChange={(v) => set({ hapticsEnabled: v })} />} />
+        <Row label="Vibrate" hint="On urgent calls only" right={<Toggle value={cox.hapticsEnabled} onChange={(v) => set({ hapticsEnabled: v })} />} />
       </Card>
 
-      <SectionTitle>Style</SectionTitle>
+      <SectionTitle>How they cox</SectionTitle>
       <Card>
         <Text size="sm" tone="dim">
-          Default coxing (a workout can override it; tests default to Race)
+          A workout can choose its own style. Tests use Race.
         </Text>
         <Segmented
           value={cox.style}
@@ -114,12 +114,12 @@ export default function CoxswainSettingsScreen() {
             { value: 'chatty', label: 'Chatty' },
           ]}
         />
-        <Text size="xs" tone="faint">
-          e.g. “{sampleCalls(coxFor(null, cox).personality)[0] ?? ''}”
+        <Text size="sm" tone="dim">
+          You will hear things like “{sampleCalls(coxFor(null, cox).personality)[0] ?? ''}”
         </Text>
       </Card>
 
-      <SectionTitle>Calls</SectionTitle>
+      <SectionTitle>What they call</SectionTitle>
       <Card>
         {categories.map((c, i) => (
           <React.Fragment key={c.key}>
@@ -155,7 +155,7 @@ export default function CoxswainSettingsScreen() {
         <Row label="Speech rate" right={<Stepper value={cox.voiceRate} onChange={(v) => set({ voiceRate: v })} step={0.1} min={0.5} max={1.5} />} />
         <Divider />
         <Row label="Pitch" right={<Stepper value={cox.voicePitch} onChange={(v) => set({ voicePitch: v })} step={0.1} min={0.5} max={2} />} />
-        <Button title="Preview" variant="secondary" onPress={preview} />
+        <Button title="Hear a call" variant="secondary" onPress={preview} />
         <Divider />
         <Text size="sm" tone="dim">
           Voice: <Text weight="700">{cox.voiceId ? (currentVoice?.name ?? cox.voiceId) : 'System default'}</Text>
@@ -184,12 +184,12 @@ export default function CoxswainSettingsScreen() {
 
 function VoiceOption({ label, sub, selected, onPress, color }: { label: string; sub: string; selected: boolean; onPress: () => void; color: string }) {
   return (
-    <Pressable accessibilityRole="radio" accessibilityState={{ selected }} onPress={onPress} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingVertical: 6 }}>
-      <Ionicons name={selected ? 'radio-button-on' : 'radio-button-off'} size={18} color={color} />
+    <Pressable accessibilityRole="radio" accessibilityState={{ selected }} onPress={onPress} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 48 }}>
+      <Ionicons name={selected ? 'radio-button-on' : 'radio-button-off'} size={22} color={color} />
       <View style={{ flex: 1 }}>
-        <Text size="sm">{label}</Text>
+        <Text>{label}</Text>
         {sub ? (
-          <Text size="xs" tone="faint">
+          <Text size="sm" tone="dim">
             {sub}
           </Text>
         ) : null}

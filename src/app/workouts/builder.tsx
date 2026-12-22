@@ -239,7 +239,7 @@ export default function Builder() {
     <>
       <SectionTitle>Segments</SectionTitle>
       <Text tone="dim" size="sm">
-        Change the target rate or pace during one continuous piece. The monitor rows it as a single piece; the app shows each target and the coxswain calls the changes.
+        Change the target rate or pace partway through. The monitor sees one piece; your coxswain calls each change.
       </Text>
       {segs.map((sg, i) => (
         <Card key={`${formKey}-${i}`}>
@@ -348,9 +348,9 @@ export default function Builder() {
 
   return (
     <>
-      <Stack.Screen options={{ title: id && !copy ? 'Edit workout' : 'Build workout' }} />
+      <Stack.Screen options={{ title: id && !copy ? 'Edit workout' : 'New workout' }} />
       <Screen edges={['left', 'right']}>
-        <TextField label="Name" value={plan.name} onChangeText={(name) => patch({ name })} placeholder="e.g. Tuesday pyramid" error={!plan.name.trim()} />
+        <TextField label="Name" value={plan.name} onChangeText={(name) => patch({ name })} placeholder="e.g. Tuesday pyramid" />
         <TextField label="Description" value={plan.description ?? ''} onChangeText={(description) => patch({ description })} placeholder="What is this session for?" multiline />
         <SectionTitle>Category</SectionTitle>
         <Segmented options={CATEGORIES.map((c) => ({ value: c, label: CATEGORY_LABEL[c] }))} value={plan.category ?? 'custom'} onChange={(category) => patch({ category })} />
@@ -359,7 +359,7 @@ export default function Builder() {
         <Segmented options={KINDS} value={plan.kind} onChange={changeKind} />
 
         {plan.kind === 'just-row' ? (
-          <Text tone="dim">An open piece with no target — the monitor records splits as you go.</Text>
+          <Text tone="dim">An open piece with no target. The monitor records splits as you go.</Text>
         ) : null}
 
         {valueField ? (
@@ -397,8 +397,8 @@ export default function Builder() {
             </View>
             {single ? (
               <>
-                <Text size="xs" tone="faint" weight="700">
-                  PACING STRATEGY
+                <Text size="sm" tone="dim">
+                  Pacing plan
                 </Text>
                 <Segmented<Strat>
                   options={[
@@ -421,8 +421,8 @@ export default function Builder() {
           <>
             <Segmented
               options={[
-                { value: 'fixed', label: 'Fixed intervals' },
-                { value: 'variable', label: 'Variable intervals' },
+                { value: 'fixed', label: 'All the same' },
+                { value: 'variable', label: 'Each different' },
               ]}
               value={fixed ? 'fixed' : 'variable'}
               onChange={(v) => {
@@ -437,8 +437,8 @@ export default function Builder() {
             {fixed ? (
               <Card>
                 <Row
-                  label="Unlimited (until I stop)"
-                  hint="The monitor repeats the interval until you end the workout"
+                  label="Keep going until I stop"
+                  hint="The monitor repeats the interval"
                   right={
                     <Toggle
                       value={!!plan.repeatForever}
@@ -536,12 +536,12 @@ export default function Builder() {
           {runErrors.length ? (
             runErrors.map((e) => (
               <Text key={e} tone="bad" size="sm">
-                • {e}
+                {e}
               </Text>
             ))
           ) : (
             <Text tone="good" size="sm">
-              Ready — the monitor can run this workout.{finalPlan.name ? '' : ' Add a name to save it.'}
+              The monitor can run this workout.{finalPlan.name ? '' : ' Add a name to save it.'}
             </Text>
           )}
         </Card>

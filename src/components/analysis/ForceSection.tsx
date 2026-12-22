@@ -64,7 +64,7 @@ export function ForceSection({ record }: { record: WorkoutRecord }) {
       session
         ? [
             { key: 'early', label: 'First third', values: session.earlyCurve, color: t.force, peak: true },
-            { key: 'late', label: 'Last third', values: session.lateCurve, color: t.warn, peak: true },
+            { key: 'late', label: 'Last third', values: session.lateCurve, color: t.forceAlt, peak: true },
           ]
         : [],
     [session, t],
@@ -179,7 +179,7 @@ export function ForceSection({ record }: { record: WorkoutRecord }) {
                 <Text size="sm" tone="dim">
                   {d.detail}
                 </Text>
-                <Text size="sm" tone="accent">
+                <Text size="sm">
                   Drill: {d.drill}
                 </Text>
               </View>
@@ -214,7 +214,7 @@ export function ForceSection({ record }: { record: WorkoutRecord }) {
                 <StepBtn icon="chevron-forward" disabled={idx >= curved.length - 1} onPress={() => setSel(idx + 1)} />
               </View>
             }>
-            {`Stroke ${stroke.strokeNumber} · ${formatDuration(stroke.elapsedMs, { tenths: false })}`}
+            {`Stroke ${stroke.strokeNumber}, ${formatDuration(stroke.elapsedMs, { tenths: false })}`}
           </SectionTitle>
           <FlatList
             ref={strokeListRef}
@@ -248,7 +248,7 @@ export function ForceSection({ record }: { record: WorkoutRecord }) {
           />
           <ForceCurveChart curves={strokeCurves} unit={unit} height={170} />
           <Text size="sm" tone="dim">
-            {formatPace(stroke.paceMsPer500, record.machineType)} {paceUnit(record.machineType)} · {stroke.strokeRate.toFixed(0)} spm · {stroke.watts.toFixed(0)} W · drive{' '}
+            {formatPace(stroke.paceMsPer500, record.machineType)} {paceUnit(record.machineType)}, {stroke.strokeRate.toFixed(0)} spm, {stroke.watts.toFixed(0)} W · drive{' '}
             {stroke.driveLengthM.toFixed(2)} m in {(stroke.driveTimeMs / 1000).toFixed(2)} s
           </Text>
           <StatGrid

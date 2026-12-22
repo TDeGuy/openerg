@@ -76,7 +76,7 @@ export default function DataScreen() {
     if (!stats || stats.count === 0) return;
     dialog(
       `Delete all ${stats.count} workouts?`,
-      'Every workout and its stroke data will be permanently removed from this device. This cannot be undone — make a backup first if you might want them back. Also delete your custom workouts and favourites?',
+      'Every workout and its stroke data will be permanently removed from this device. This cannot be undone. Make a backup first if you might want them back. Also delete your custom workouts and favourites?',
       [
         { text: 'Cancel', style: 'cancel' },
         { text: 'Workouts only', style: 'destructive', onPress: () => void del(false) },
@@ -104,20 +104,20 @@ export default function DataScreen() {
 
   return (
     <Screen edges={['left', 'right']}>
-      <Stack.Screen options={{ title: 'Data & backup' }} />
+      <Stack.Screen options={{ title: 'Data and backup' }} />
       <Card>
         <Text>
-          {stats == null ? 'Counting workouts…' : `${stats.count} workout${stats.count === 1 ? '' : 's'} · ${formatDistance(stats.metres)} stored on this device.`}
+          {stats == null ? 'Counting workouts…' : `${stats.count} workout${stats.count === 1 ? '' : 's'} on this phone, ${formatDistance(stats.metres)} in all.`}
         </Text>
         <Text size="sm" tone="dim">
-          Everything stays on your phone. Nothing is synced or uploaded unless you share it yourself.
+          They stay here unless you upload or share them.
         </Text>
       </Card>
 
-      <SectionTitle>Backup & restore</SectionTitle>
+      <SectionTitle>Backup</SectionTitle>
       <Card>
         <Text size="sm" tone="dim">
-          A backup is one JSON file with every workout, custom workout, your settings and upload history (never login tokens). When restoring you choose what to bring back and what to keep from this phone.
+          One file with every workout, your custom workouts, settings and upload history. It never holds your sign-ins. When you restore, you choose what to bring back.
         </Text>
         <Button title="Back up everything" onPress={() => run('backup', 'Backup', shareBackup)} loading={busy === 'backup'} disabled={busy != null} />
         <Button title="Restore from backup" variant="secondary" onPress={choose} loading={busy === 'restore'} disabled={busy != null || !!pending} />
@@ -132,7 +132,7 @@ export default function DataScreen() {
           <Segmented value={opts.workouts} onChange={(workouts) => setOpts({ ...opts, workouts })} options={MODES} />
           <Text size="sm" tone="dim">Custom workouts</Text>
           <Segmented value={opts.plans} onChange={(plans) => setOpts({ ...opts, plans })} options={MODES} />
-          <Text size="xs" tone="faint">"Add + update" replaces workouts already on this phone with the backup's version (titles, notes, tags).</Text>
+          <Text size="sm" tone="dim">"Add + update" replaces workouts already on this phone with the backup's version (titles, notes, tags).</Text>
           {pending.settings || Object.keys(pending.uploads).length ? (
             <>
               <Divider />
@@ -147,7 +147,7 @@ export default function DataScreen() {
         </Card>
       ) : null}
 
-      <SectionTitle>Export & import</SectionTitle>
+      <SectionTitle>Export and import</SectionTitle>
       <Card>
         <Button
           title="Export all workouts (.zip)"
@@ -156,13 +156,13 @@ export default function DataScreen() {
           loading={busy === 'export'}
           disabled={busy != null || !stats || stats.count === 0}
         />
-        <Button title="Import TCX / Concept2 Logbook CSV" variant="secondary" onPress={() => run('import', 'Import', importWorkoutFiles)} loading={busy === 'import'} disabled={busy != null} />
-        <Text size="xs" tone="faint">
-          The zip holds a summary CSV (one row per workout) and a TCX file per workout. Import accepts TCX files and the CSV from log.concept2.com Export; workouts with the same start time and distance are skipped. Single workouts can also be exported as CSV, TCX or JSON from their detail screen.
+        <Button title="Import TCX or logbook CSV" variant="secondary" onPress={() => run('import', 'Import', importWorkoutFiles)} loading={busy === 'import'} disabled={busy != null} />
+        <Text size="sm" tone="dim">
+          The zip holds one summary CSV and a TCX file for each workout. Import takes TCX files and the CSV you can export from log.concept2.com, and skips workouts you already have.
         </Text>
       </Card>
 
-      <SectionTitle>Danger zone</SectionTitle>
+      <SectionTitle>Start over</SectionTitle>
       <Card>
         <Button title="Reset settings" variant="secondary" onPress={confirmReset} disabled={busy != null} />
         <Button

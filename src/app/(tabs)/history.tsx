@@ -77,6 +77,8 @@ export default function LogbookScreen() {
     setSelected([]);
   }, [machine, kind, range, showSim, search]);
 
+  // Most people only row, so the switch appears once a SkiErg or BikeErg piece exists.
+  const otherMachines = useMemo(() => machine !== 'rower' || (items ?? []).some((w) => w.machineType === 'skierg' || w.machineType === 'bikeerg'), [items, machine]);
   const pbs = useMemo(() => pbEvents(items ?? []), [items]);
   const filtered = useMemo(
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -179,15 +181,17 @@ export default function LogbookScreen() {
           }>
           Logbook
         </ScreenTitle>
-        <Segmented
-          value={machine}
-          onChange={setMachine}
-          options={[
-            { value: 'rower', label: 'Row' },
-            { value: 'skierg', label: 'Ski' },
-            { value: 'bikeerg', label: 'Bike' },
-          ]}
-        />
+        {otherMachines ? (
+          <Segmented
+            value={machine}
+            onChange={setMachine}
+            options={[
+              { value: 'rower', label: 'Row' },
+              { value: 'skierg', label: 'Ski' },
+              { value: 'bikeerg', label: 'Bike' },
+            ]}
+          />
+        ) : null}
         {filtering ? (
           <View style={{ gap: spacing.sm }}>
             <Field value={query} onChangeText={setQuery} placeholder="Search title, notes or tags" autoCorrect={false} clearButtonMode="while-editing" returnKeyType="search" />

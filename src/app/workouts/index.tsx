@@ -2,14 +2,14 @@ import { dialog } from '@/ui/dialog';
 import { router, Stack } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
-import Animated, { FadeIn, FadeInDown, FadeOut, LinearTransition } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 
 import { IconButton, TextField } from '@/components/live/common';
-import { CATEGORY_LABEL, PlanCard, StartSheet } from '@/components/live/plans';
+import { CATEGORY_LABEL, PlanRow, StartSheet } from '@/components/live/plans';
 import { startOrConnect } from '@/components/live/start';
 import type { WorkoutCategory, WorkoutPlan } from '@/core/types';
 import { deletePlan, getFavoritePlanIds, listCustomPlans, setPlanFavorite, useDbVersion } from '@/storage/db';
-import { Button, Chip, EmptyState, Screen, SectionTitle } from '@/ui/kit';
+import { Button, Chip, Divider, EmptyState, Screen, SectionTitle } from '@/ui/kit';
 import { spacing, useTheme } from '@/ui/theme';
 import { BUILT_IN_WORKOUTS, describePlan, planTitle } from '@/workouts';
 
@@ -90,8 +90,15 @@ export default function WorkoutLibrary() {
     ]);
   }, []);
 
+  /** Closes the sheet first, so the next screen or question is not hidden behind it. */
+  const act = (fn: (p: WorkoutPlan) => void) => {
+    const p = selected;
+    setSelected(null);
+    if (p) fn(p);
+  };
+
   const chips: { value: Filter; label: string }[] = [
-    { value: 'favorites', label: '★ Favourites' },
+    { value: 'favorites', label: 'Favourites' },
     { value: 'mine', label: 'Mine' },
     ...CATEGORIES.filter((c) => c !== 'custom').map((c) => ({ value: c as Filter, label: CATEGORY_LABEL[c] })),
   ];
@@ -105,7 +112,7 @@ export default function WorkoutLibrary() {
         }}
       />
       <Screen edges={['left', 'right']}>
-        <TextField label="Search" value={query} onChangeText={setQuery} placeholder="2k, intervals, steady…" />
+        <TextField label="Search" value={query} onChangeText={setQuery} placeholder="2k, intervals, steady" />
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
           <Chip label="All" selected={filters.length === 0} onPress={() => setFilters([])} />
           {chips.map((c) => (
@@ -121,48 +128,38 @@ export default function WorkoutLibrary() {
           <EmptyState
             title={filters.length === 1 && filters[0] === 'favorites' ? 'No favourites yet' : 'No workouts found'}
             detail={filters.length === 1 && filters[0] === 'favorites' ? 'Tap the star on any workout to keep it here.' : 'Try another search or build your own.'}
-            action={<Button title="Build workout" onPress={() => router.push('/workouts/builder')} />}
+            action={<Button title="Build a workout" onPress={() => router.push('/workouts/builder')} />}
           />
         ) : null}
-        <Animated.View key={`${filters.join(',')}|${query.trim()}`} entering={FadeIn.duration(180)} exiting={FadeOut.duration(120)} style={{ gap: spacing.md }}>
+        <Animated.View key={`${filters.join(',')}|${query.trim()}`} entering={FadeIn.duration(180)} exiting={FadeOut.duration(120)} style={{ gap: spacing.lg }}>
         {groups.map((g) => (
-          <View key={g.key} style={{ gap: spacing.sm }}>
+          <View key={g.key}>
             {g.title ? <SectionTitle>{g.title}</SectionTitle> : null}
-            {g.plans.map((p) => (
-              <Animated.View key={p.id} entering={FadeInDown.duration(180)} layout={LinearTransition}>
-              <PlanCard
-                plan={p}
-                favorite={favs.has(p.id)}
-                onPress={() => setSelected(p)}
-                onToggleFavorite={() => toggleFav(p.id)}
-                actions={
-                  <>
-                  <Button title="Start" small style={{ minHeight: 44 }} onPress={() => startOrConnect(p)} />
-                  {p.builtIn ? (
-                    <Button title="Customise" small variant="secondary" style={{ minHeight: 44 }} onPress={() => duplicate(p)} />
-                  ) : (
-                    <>
-                      <Button
-                        title="Edit"
-                        small
-                        variant="secondary"
-                        style={{ minHeight: 44 }}
-                        onPress={() => router.push({ pathname: '/workouts/builder', params: { id: p.id } })}
-                      />
-                      <Button title="Duplicate" small variant="secondary" style={{ minHeight: 44 }} onPress={() => duplicate(p)} />
-                      <Button title="Delete" small variant="ghost" style={{ minHeight: 44 }} onPress={() => remove(p)} />
-                    </>
-                  )}
-                  </>
-                }
-              />
-              </Animated.View>
+            {g.plans.map((p, i) => (
+              <React.Fragment key={p.id}>
+                {i > 0 ? <Divider /> : null}
+                <PlanRow plan={p} favorite={favs.has(p.id)} onPress={() => setSelected(p)} onToggleFavorite={() => toggleFav(p.id)} />
+              </React.Fragment>
             ))}
           </View>
         ))}
         </Animated.View>
       </Screen>
-      <StartSheet plan={selected} onClose={() => setSelected(null)} />
+      <StartSheet
+        plan={selected}
+        onClose={() => setSelected(null)}
+        actions={
+          selected?.builtIn ? (
+            <Button title="Make my own version" small variant="secondary" onPress={() => act(duplicate)} />
+          ) : (
+            <>
+              <Button title="Edit" small variant="secondary" onPress={() => act((p) => router.push({ pathname: '/workouts/builder', params: { id: p.id } }))} />
+              <Button title="Duplicate" small variant="secondary" onPress={() => act(duplicate)} />
+              <Button title="Delete" small variant="ghost" onPress={() => act(remove)} />
+            </>
+          )
+        }
+      />
     </>
   );
 }

@@ -212,7 +212,7 @@ export function Table<T>({ columns, rows, onPressRow }: { columns: Column<T>[]; 
   const cell = (c: Column<T>) => ({ flex: c.flex ?? 1, textAlign: c.align ?? 'right' }) as const;
   return (
     <View>
-      <View style={{ flexDirection: 'row', paddingVertical: 6, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: t.border }}>
+      <View style={{ flexDirection: 'row', gap: spacing.xs, paddingVertical: 6, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: t.border }}>
         {columns.map((c) => (
           <Text key={c.title} size="xs" tone="dim" style={cell(c)} numberOfLines={1}>
             {c.title}
@@ -224,7 +224,8 @@ export function Table<T>({ columns, rows, onPressRow }: { columns: Column<T>[]; 
           <View
             style={{
               flexDirection: 'row',
-              paddingVertical: 10,
+              gap: spacing.xs,
+              paddingVertical: 12,
               borderBottomWidth: i === rows.length - 1 ? 0 : StyleSheet.hairlineWidth,
               borderBottomColor: t.border,
             }}>

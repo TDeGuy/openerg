@@ -1,5 +1,5 @@
 /** Shared UI kit (see DESIGN.md). Screens build from these so the app looks like one thing. */
-import React, { createContext, useContext, useState } from 'react';
+import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -13,7 +13,7 @@ import {
   View,
   ViewStyle,
 } from 'react-native';
-import Animated from 'react-native-reanimated';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Blade } from './Blade';
@@ -23,6 +23,8 @@ const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 const PRESS_TRANSITION = { transitionDuration: 120, transitionTimingFunction: 'ease-out' as const };
 /** Tells section titles they are inside a panel, which already has its own padding. */
 const InCard = createContext(false);
+/** Lets a Toggle in a Row announce the row's label to screen readers. */
+const RowLabel = createContext<string | undefined>(undefined);
 
 type Tone = 'default' | 'dim' | 'faint' | 'accent' | 'good' | 'warn' | 'bad';
 
@@ -257,9 +259,21 @@ export function Chip({ label, selected, onPress, color }: { label: string; selec
 /** One of several. A single joined control; it scrolls sideways when the choices do not fit. */
 export function Segmented<T extends string>({ options, value, onChange }: { options: { value: T; label: string }[]; value: T; onChange: (v: T) => void }) {
   const t = useTheme();
+  const scroller = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  // Inside a card the choice is a detail, so it stays quieter than the page's main action.
+  const quiet = useContext(InCard);
+  // Keeps the chosen option on screen, both at first and when it changes.
+  const left = useRef(new Map<T, number>());
+  const reveal = (v: T, animated: boolean) => {
+    const x = left.current.get(v);
+    if (x != null) scroller.current?.scrollTo({ x: Math.max(0, x - 48), animated });
+  };
+  const reduceMotion = useReducedMotion();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => reveal(value, !reduceMotion), [value]);
   return (
     <View style={{ backgroundColor: t.surfaceAlt, borderRadius: radius.md, borderCurve: 'continuous', overflow: 'hidden' }}>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, padding: 4 }}>
+      <ScrollView ref={scroller} horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, padding: 4 }}>
         {options.map((o) => {
           const on = o.value === value;
           return (
@@ -268,6 +282,10 @@ export function Segmented<T extends string>({ options, value, onChange }: { opti
               accessibilityRole="radio"
               accessibilityState={{ checked: on }}
               onPress={() => onChange(o.value)}
+              onLayout={(e) => {
+                left.current.set(o.value, e.nativeEvent.layout.x);
+                if (on) reveal(o.value, false);
+              }}
               style={({ pressed }) => ({
                 flexGrow: 1,
                 minHeight: 40,
@@ -275,10 +293,10 @@ export function Segmented<T extends string>({ options, value, onChange }: { opti
                 justifyContent: 'center',
                 paddingHorizontal: spacing.md,
                 borderRadius: radius.md - 3,
-                backgroundColor: on ? t.accent : 'transparent',
+                backgroundColor: on ? (quiet ? t.text : t.accent) : 'transparent',
                 opacity: pressed && !on ? 0.6 : 1,
               })}>
-              <Text size="sm" weight={on ? '700' : '600'} numberOfLines={1} style={{ color: on ? t.accentText : t.text }}>
+              <Text size="sm" weight={on ? '700' : '600'} numberOfLines={1} style={{ color: on ? (quiet ? t.bg : t.accentText) : t.text }}>
                 {o.label}
               </Text>
             </Pressable>
@@ -312,7 +330,7 @@ export function Row({
           </Text>
         ) : null}
       </View>
-      {right}
+      <RowLabel.Provider value={label}>{right}</RowLabel.Provider>
     </View>
   );
   if (!onPress) return body;
@@ -330,7 +348,10 @@ export function Row({
 
 export function Toggle({ value, onChange }: { value: boolean; onChange: (v: boolean) => void }) {
   const t = useTheme();
-  return <Switch value={value} onValueChange={onChange} trackColor={{ true: t.accent, false: t.border }} thumbColor={value ? t.accentText : t.text} ios_backgroundColor={t.border} />;
+  const label = useContext(RowLabel);
+  // react-native-web paints the 'on' thumb its own teal unless told otherwise.
+  const web = { activeThumbColor: t.accentText } as object;
+  return <Switch {...web} accessibilityLabel={label} value={value} onValueChange={onChange} trackColor={{ true: t.accent, false: t.border }} thumbColor={value ? t.accentText : t.text} ios_backgroundColor={t.border} />;
 }
 
 export function Divider() {

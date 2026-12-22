@@ -41,7 +41,7 @@ async function finish(service: UploadService, cb: Callback): Promise<void> {
   const raw = await getSecret(PENDING_KEY);
   await setSecret(PENDING_KEY, null); // one try per sign-in
   const p = raw ? (JSON.parse(raw) as Pending) : null;
-  if (!p || p.service !== service || Date.now() - p.at > PENDING_MS) throw new Error('This sign-in has expired. Tap Connect to start again.');
+  if (!p || p.service !== service || Date.now() - p.at > PENDING_MS) throw new Error('This sign-in has expired. Start again from Settings, Uploads.');
   const code = checkCallback(cb, p.state, service === 'concept2');
   const { clientId, clientSecret } = useIntegrations.getState()[service];
   const tokens = service === 'strava' ? await stravaExchange(clientId.trim(), clientSecret.trim(), code) : await c2Exchange(p.env, clientId.trim(), clientSecret.trim(), code);

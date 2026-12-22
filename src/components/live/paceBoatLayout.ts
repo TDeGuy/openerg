@@ -44,14 +44,14 @@ export function layoutBoats(gapM: number, remainingM: number | null, targetPaceM
   };
 }
 
-/** "12 m · 3.1 s ahead of Ghost", "Level with ...". */
+/** "12 m, 3.1 s ahead of Ghost", "Level with ...". */
 export function gapText(b: PaceBoatState): { main: string; sub: string; tone: 'good' | 'bad' | 'accent' } {
   const m = Math.abs(b.gapM);
   const name = b.label || 'pace boat';
   if (m < 1) return { main: 'Level', sub: `with ${name}`, tone: 'accent' };
   const ahead = b.gapM > 0;
   return {
-    main: `${m.toFixed(m < 10 ? 1 : 0)} m · ${(Math.abs(b.gapMs) / 1000).toFixed(1)} s`,
+    main: `${m.toFixed(m < 10 ? 1 : 0)} m, ${(Math.abs(b.gapMs) / 1000).toFixed(1)} s`,
     sub: `${ahead ? 'ahead of' : 'behind'} ${name}`,
     tone: ahead ? 'good' : 'bad',
   };

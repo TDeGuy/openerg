@@ -85,7 +85,7 @@ export function ForceCurveChart({ curves, band, unit = 'N', height = 190, showLe
               <View style={{ width: 10, height: 3, borderRadius: 2, backgroundColor: c.color, opacity: c.dashed ? 0.6 : 1 }} />
               <Text size="xs" tone="dim">
                 {c.label}
-                {curves.length > 1 && c.peak && c.values.length > 1 ? ` · ${peakText(c.values, unit)}` : ''}
+                {curves.length > 1 && c.peak && c.values.length > 1 ? ` ${peakText(c.values, unit)}` : ''}
               </Text>
             </View>
           ))}

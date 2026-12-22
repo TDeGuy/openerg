@@ -1,24 +1,27 @@
-// Draws the app icon (bow of a racing shell with a bowball, on a diagonal) and writes every PNG variant.
+// Draws the app icon (a painted oar blade on a diagonal) and writes every PNG variant.
 // Run: node scripts/make-icons.js
 const fs = require('fs');
 const path = require('path');
 const { PNG } = require('pngjs');
 
-const BG = [0x09, 0x0d, 0x16];
-const HULL = [0x38, 0xbd, 0xf8];
-const DECK = [0x16, 0x1f, 0x33];
-const BALL = [0xf8, 0xfa, 0xfc];
+// Tideway colours, same as src/ui/theme.ts.
+const BG = [0x0f, 0x3a, 0x38];
+const PAINT = [0xff, 0xd4, 0x47];
+const CHEVRON = [0xff, 0x7d, 0x5c];
+const SHAFT = [0xf6, 0xf1, 0xe1];
 const WHITE = [255, 255, 255];
 
-// Shapes in a 100x100 box, bow pointing up; the whole group is then rotated 42 degrees about (50, 56).
 const cubic = (p0, p1, p2, p3, n = 24) =>
   Array.from({ length: n + 1 }, (_, i) => {
     const t = i / n, u = 1 - t;
     return [0, 1].map((k) => u * u * u * p0[k] + 3 * u * u * t * p1[k] + 3 * u * t * t * p2[k] + t * t * t * p3[k]);
   });
-const hull = [...cubic([50, 6], [60, 30], [67, 70], [69, 130]), [71, 220], [29, 220], ...cubic([31, 130], [33, 70], [40, 30], [50, 6])];
-const deck = [...cubic([50, 40], [55, 62], [57, 92], [58, 130]), [59.5, 220], [40.5, 220], ...cubic([42, 130], [43, 92], [45, 62], [50, 40])];
-const ball = { x: 50, y: 2, r: 7 };
+// BLADE_PATH from src/ui/Blade.tsx, on its 100 x 40 canvas; the tip is on the right.
+const blade = [
+  ...cubic([38, 17.6], [45, 15.6], [49, 9], [58, 7.4]), [94, 3.2], [97, 3.6], [98.4, 7.4],
+  [96.4, 33], [95, 36.4], [91.6, 37], [57, 33.4], ...cubic([57, 33.4], [48, 32.4], [45, 24.4], [38, 22.4]),
+];
+const ZOOM = 1.45;
 
 const inside = (poly, x, y) => {
   let hit = false;
@@ -29,18 +32,18 @@ const inside = (poly, x, y) => {
   return hit;
 };
 
-const A = (-42 * Math.PI) / 180, COS = Math.cos(A), SIN = Math.sin(A);
+const A = (-45 * Math.PI) / 180, COS = Math.cos(A), SIN = Math.sin(A);
 /** Colour of the artwork at icon coordinate (x, y), or null where there is none. */
-// SHIFT pulls the drawing down-left so the bowball sits inside launcher masks (it was clipped at the edge).
-const SHIFT = 7;
 function art(x, y, scale, mono) {
-  const sx = 50 + (x + SHIFT * scale - 50) / scale, sy = 50 + (y - SHIFT * scale - 50) / scale;
-  const dx = sx - 50, dy = sy - 56;
-  const lx = 50 + dx * COS - dy * SIN, ly = 56 + dx * SIN + dy * COS;
-  if ((lx - ball.x) ** 2 + (ly - ball.y) ** 2 <= ball.r ** 2) return mono ? WHITE : BALL;
-  if (ly < -10 || lx < 25 || lx > 75) return null;
-  if (inside(deck, lx, ly)) return mono ? null : DECK;
-  if (inside(hull, lx, ly)) return mono ? WHITE : HULL;
+  const dx = (x - 50) / (scale * ZOOM), dy = (y - 50) / (scale * ZOOM);
+  // Turned 45 degrees with the middle of the blade at the middle of the icon.
+  const bx = 68 + dx * COS + dy * SIN, by = 20 - dx * SIN + dy * COS;
+  if (inside(blade, bx, by)) {
+    const k = bx + Math.abs(by - 20) * 0.41;
+    const chevron = [90, 78.5, 67].some((c) => Math.abs(k - c) <= 2.7);
+    return chevron ? (mono ? null : CHEVRON) : mono ? WHITE : PAINT;
+  }
+  if (bx < 42 && bx > 38 - 45 && Math.abs(by - 20) <= 2.4) return mono ? WHITE : SHAFT;
   return null;
 }
 

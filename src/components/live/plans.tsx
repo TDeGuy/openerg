@@ -45,46 +45,42 @@ export function totalsLine(plan: WorkoutPlan): string {
   return bits.join(', ');
 }
 
-export function PlanCard({
-  plan,
-  favorite,
-  onPress,
-  onToggleFavorite,
-  actions,
-}: {
-  plan: WorkoutPlan;
-  favorite: boolean;
-  onPress: () => void;
-  onToggleFavorite: () => void;
-  actions?: React.ReactNode;
-}) {
+/** The numbers under a workout's name, leaving out what the name already says ("2000m" then "2,000m"). */
+export function planSubtitle(plan: WorkoutPlan): string {
+  const title = planTitle(plan);
+  const own = plan.name && plan.name !== title ? title : '';
+  const totals = plan.kind === 'intervals' ? totalsLine(plan) : '';
+  return [own, totals].filter(Boolean).join(', ');
+}
+
+export function PlanRow({ plan, favorite, onPress, onToggleFavorite }: { plan: WorkoutPlan; favorite: boolean; onPress: () => void; onToggleFavorite: () => void }) {
   const t = useTheme();
-  const totals = totalsLine(plan);
+  const title = planTitle(plan);
+  const detail = (plan.kind !== 'intervals' && plan.description?.split('. ')[0].replace(/\.$/, '')) || planSubtitle(plan) || describePlan(plan);
   return (
-    <Card onPress={onPress}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-        <Blade {...bladeFor({ plan })} width={56} />
+    <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+      <Pressable
+        accessibilityRole="button"
+        onPress={onPress}
+        style={({ pressed }) => ({ flex: 1, minHeight: 68, paddingVertical: spacing.sm, flexDirection: 'row', alignItems: 'center', gap: spacing.md, opacity: pressed ? 0.6 : 1 })}>
+        <Blade {...bladeFor({ plan })} width={60} />
         <View style={{ flex: 1 }}>
-          <Text size="lg" weight="700" numberOfLines={2}>
-            {plan.name || planTitle(plan)}
+          <Text weight="700" numberOfLines={2}>
+            {plan.name || title}
           </Text>
           <Text size="sm" tone="dim" numberOfLines={2}>
-            {plan.name && plan.name !== planTitle(plan) ? `${planTitle(plan)}${totals ? `, ${totals}` : ''}` : totals}
+            {detail}
           </Text>
         </View>
-        <IconButton
-          icon={favorite ? 'star' : 'star-outline'}
-          color={favorite ? t.accent : t.textFaint}
-          label={favorite ? 'Remove from favourites' : 'Add to favourites'}
-          onPress={onToggleFavorite}
-          style={{ marginRight: -10 }}
-        />
-      </View>
-      <Text tone="dim" size="sm">
-        {plan.description || describePlan(plan)}
-      </Text>
-      {actions ? <View style={{ flexDirection: 'row', gap: spacing.sm, flexWrap: 'wrap' }}>{actions}</View> : null}
-    </Card>
+      </Pressable>
+      <IconButton
+        icon={favorite ? 'star' : 'star-outline'}
+        color={favorite ? t.accent : t.textFaint}
+        label={`${favorite ? 'Remove' : 'Add'} ${plan.name || title} ${favorite ? 'from' : 'to'} favourites`}
+        onPress={onToggleFavorite}
+        style={{ marginRight: -10 }}
+      />
+    </View>
   );
 }
 
@@ -168,15 +164,15 @@ export function CoxOverride({ value, onChange }: { value: PlanCox | undefined; o
 type GoalMode = 'pace' | 'time' | 'distance';
 
 /** Bottom sheet to configure targets for a plan, then start it. */
-export function StartSheet({ plan, onClose }: { plan: WorkoutPlan | null; onClose: () => void }) {
+export function StartSheet({ plan, onClose, actions }: { plan: WorkoutPlan | null; onClose: () => void; /** Edit, copy and delete buttons, shown last. */ actions?: React.ReactNode }) {
   return (
     <Modal visible={!!plan} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
-      {plan ? <StartSheetBody key={plan.id} plan={plan} onClose={onClose} /> : null}
+      {plan ? <StartSheetBody key={plan.id} plan={plan} onClose={onClose} actions={actions} /> : null}
     </Modal>
   );
 }
 
-function StartSheetBody({ plan, onClose }: { plan: WorkoutPlan; onClose: () => void }) {
+function StartSheetBody({ plan, onClose, actions }: { plan: WorkoutPlan; onClose: () => void; actions?: React.ReactNode }) {
   const t = useTheme();
   const machine = useSession((s) => s.connection.device?.machineType);
   const basis = paceBasisM(machine);
@@ -255,9 +251,11 @@ function StartSheetBody({ plan, onClose }: { plan: WorkoutPlan; onClose: () => v
           <Text accessibilityRole="header" size="xxl" weight="800" numberOfLines={3} style={{ lineHeight: 48 }}>
             {plan.name || title}
           </Text>
-          <Text tone="dim" weight="600">
-            {plan.name && plan.name !== title ? `${title}${totalsLine(plan) ? `, ${totalsLine(plan)}` : ''}` : totalsLine(plan)}
-          </Text>
+          {planSubtitle(plan) ? (
+            <Text tone="dim" weight="600">
+              {planSubtitle(plan)}
+            </Text>
+          ) : null}
         </View>
         <Text tone="dim">{plan.description || describePlan(plan)}</Text>
         {plan.segments?.length ? (
@@ -336,6 +334,7 @@ function StartSheetBody({ plan, onClose }: { plan: WorkoutPlan; onClose: () => v
         <Button title="Start" onPress={start} disabled={invalid} />
           </>
         ) : null}
+        {actions ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>{actions}</View> : null}
       </ScrollView>
     </SafeAreaView>
   );

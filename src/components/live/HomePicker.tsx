@@ -54,7 +54,7 @@ export function HomePicker({ visible, pool, ids, onChange, onClose }: { visible:
             </View>
           ))}
           <SectionTitle>Add a workout</SectionTitle>
-          <TextField label="Search" value={query} onChangeText={setQuery} placeholder="2k, intervals, my workouts…" />
+          <TextField label="Search" value={query} onChangeText={setQuery} placeholder="2k, intervals, steady" />
           {available.map((p) => (
             <View key={p.id} style={{ minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
               <View style={{ flex: 1 }}>

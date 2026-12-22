@@ -211,11 +211,11 @@ export default function CompareScreen() {
               { title: '#', flex: 0.5, align: 'left', render: (r) => String(r.i + 1) },
               { title: 'A pace', render: (r) => fmtPace(r.a) },
               { title: 'B pace', render: (r) => fmtPace(r.b) },
-              { title: 'Δ', render: (r) => (r.a > 0 && r.b > 0 ? formatDelta(r.d) : '–'), tone: (r) => (!(r.a > 0 && r.b > 0) ? 'dim' : r.d < 0 ? 'good' : r.d > 0 ? 'bad' : 'dim') },
+              { title: 'Gap', render: (r) => (r.a > 0 && r.b > 0 ? formatDelta(r.d) : '–'), tone: (r) => (!(r.a > 0 && r.b > 0) ? 'dim' : r.d < 0 ? 'good' : r.d > 0 ? 'bad' : 'dim') },
             ]}
           />
           {splitRows[0].kind === 'segment' ? (
-            <Text size="xs" tone="faint">
+            <Text size="sm" tone="dim">
               The PM splits differ, so both pieces are cut into equal segments.
             </Text>
           ) : null}
@@ -238,8 +238,8 @@ function Legend({ color, tag, r, onPress }: { color: string; tag: string; r: Wor
         <Text weight="700" numberOfLines={1}>
           {r.title}
         </Text>
-        <Text size="xs" tone="dim">
-          {formatDate(r.startedAt)} · {formatDistance(r.distanceM)} · {formatDuration(r.elapsedMs)}
+        <Text size="sm" tone="dim">
+          {formatDate(r.startedAt)}, {formatDistance(r.distanceM)} in {formatDuration(r.elapsedMs)}
         </Text>
       </View>
     </Card>

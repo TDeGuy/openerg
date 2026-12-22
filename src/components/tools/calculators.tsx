@@ -137,7 +137,7 @@ function Predictor() {
         <Table<RacePrediction>
           rows={preds}
           columns={[
-            { title: 'Event', align: 'left', render: (p) => p.label },
+            { title: 'Event', flex: 1.5, align: 'left', render: (p) => p.label },
             { title: 'Time', flex: 1.2, render: (p) => formatDuration(p.predictedMs), tone: (p) => (p.distanceM === Number(dist) ? 'accent' : undefined) },
             { title: 'Pace', render: (p) => formatPace(p.paceMsPer500) },
             { title: 'W', flex: 0.6, render: (p) => p.watts.toFixed(0) },
@@ -282,7 +282,7 @@ function SplitPlanner() {
           <Table
             rows={rows}
             columns={[
-              { title: 'Segment', flex: 1.4, align: 'left', render: (r) => r.s.label },
+              { title: 'Segment', flex: 0.9, align: 'left', render: (r) => r.s.label },
               { title: kind === 'distance' ? 'Metres' : 'Time', flex: 1.3, render: (r) => (kind === 'distance' ? `${Math.round(r.cumD - r.segD)}–${Math.round(r.cumD)}` : `${formatDuration(r.cumT - r.segT, { tenths: false })}–${formatDuration(r.cumT, { tenths: false })}`) },
               { title: 'Pace', render: (r) => formatPace(r.s.targetPaceMsPer500), tone: () => 'accent' },
               { title: 'spm', flex: 0.6, render: (r) => (r.s.targetStrokeRate ? String(Math.round(r.s.targetStrokeRate)) : '–') },

@@ -106,7 +106,7 @@ export default function LivePagesScreen() {
     setSel(i + d);
   };
   const reset = () =>
-    dialog('Reset live pages?', 'Replaces all pages with the defaults.', [
+    dialog('Reset the rowing screen?', 'Replaces all pages with the defaults.', [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Reset',
@@ -120,22 +120,21 @@ export default function LivePagesScreen() {
   const toggleGraph = (g: LiveGraphKey) =>
     patch({ graphs: page.graphs.includes(g) ? page.graphs.filter((x) => x !== g) : [...page.graphs, g].slice(-2) });
 
-  // Same proportions as the live page on a landscape phone (screen minus the top strip).
   const pw = Math.min(width - spacing.lg * 2, 760);
-  const ph = Math.round(pw * 0.42);
+  const ph = Math.round(pw * 0.6);
   const unused = METRIC_KEYS.filter((k) => !page.tiles.includes(k));
 
   return (
     <Screen edges={['left', 'right']} scroll={false} padded={false}>
-      <Stack.Screen options={{ title: 'Live pages' }} />
+      <Stack.Screen options={{ title: 'Rowing screen layout' }} />
       <ScrollView scrollEnabled={!dragging} contentContainerStyle={{ padding: spacing.lg, gap: spacing.md, paddingBottom: spacing.xxl }}>
         <Text size="sm" tone="dim">
-          Swipe between these pages while rowing. Everything on a page always fits the screen: tiles share the space the graphs leave.
+          Swipe between these pages while you row. The first tile on a page is the big one.
         </Text>
         <SectionTitle right={<Button title="Save as layout" variant="ghost" small onPress={saveAsLayout} />}>Saved layouts</SectionTitle>
         {layouts.length === 0 ? (
           <Text size="sm" tone="faint">
-            Save your current pages as a named layout, then switch between layouts here. Edits to pages update the active layout.
+            Save these pages as a layout, for example one for steady rows and one for tests.
           </Text>
         ) : (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
@@ -157,7 +156,7 @@ export default function LivePagesScreen() {
           {pages.map((p, j) => (
             <Chip key={p.id} label={p.name || `Page ${j + 1}`} selected={j === i} onPress={() => setSel(j)} />
           ))}
-          <Chip label="+ Add page" onPress={addPage} />
+          <Chip label="Add page" onPress={addPage} />
         </View>
         <Card style={{ gap: spacing.sm }}>
           <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: spacing.sm }}>
@@ -168,8 +167,8 @@ export default function LivePagesScreen() {
             {i < pages.length - 1 ? <IconButton icon="arrow-forward" label="Move page later" onPress={() => movePage(1)} /> : null}
             {pages.length > 1 ? <IconButton icon="trash-outline" label="Delete page" color={t.bad} onPress={deletePage} /> : null}
           </View>
-          <Text size="xs" tone="faint">
-            Long-press a tile and drag it onto another position. Tap × to remove it.
+          <Text size="sm" tone="dim">
+            Long-press a tile and drag it onto another position. Tap the cross to remove it.
           </Text>
           <View style={{ alignSelf: 'center', padding: 4, borderRadius: radius.md, backgroundColor: t.bg }}>
             <PageLayout
@@ -210,7 +209,7 @@ export default function LivePagesScreen() {
             <Chip key={k} label={`+ ${METRICS[k].label}`} onPress={() => patch({ tiles: [...page.tiles, k] })} />
           ))}
         </View>
-        <SectionTitle>{`Graphs (up to 2, ${page.graphs.length} chosen)`}</SectionTitle>
+        <SectionTitle>{'Graphs, up to two'}</SectionTitle>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
           {GRAPH_KEYS.map((g) => (
             <Chip key={g} label={GRAPH_LABELS[g]} selected={page.graphs.includes(g)} onPress={() => toggleGraph(g)} />
@@ -222,7 +221,7 @@ export default function LivePagesScreen() {
             <Chip key={p.key} label={p.label} selected={(page.graphPosition ?? 'auto') === p.key} onPress={() => patch({ graphPosition: p.key })} />
           ))}
         </View>
-        <Text size="xs" tone="faint">
+        <Text size="sm" tone="dim">
           Auto puts graphs on the right in landscape and below the tiles in portrait.
         </Text>
         {page.graphs
@@ -303,13 +302,13 @@ function DragTile({
       <Animated.View
         accessibilityHint="Long-press and drag to move"
         style={[{ position: 'absolute', left: box.x, top: box.y, width: box.w, height: box.h }, style]}>
-        <MetricTile {...v} width={box.w} height={box.h} />
+        <MetricTile {...v} width={box.w} height={box.h} lead={index === 0} />
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`Remove ${v.label}`}
           hitSlop={10}
           onPress={onRemove}
-          style={{ position: 'absolute', top: 2, right: 2, width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: t.surfaceAlt }}>
+          style={{ position: 'absolute', bottom: 2, right: 2, width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: t.surfaceAlt }}>
           <Ionicons name="close" size={14} color={t.bad} />
         </Pressable>
       </Animated.View>

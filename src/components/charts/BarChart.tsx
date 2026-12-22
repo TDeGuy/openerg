@@ -95,7 +95,7 @@ export function BarChart({
         {selected ? (
           <Text size="xs" tone="dim" weight="700">
             {selected.label}: {format(selected.value)}
-            {describe && sel != null ? `  ·  ${describe(sel)}` : ''}
+            {describe && sel != null ? `, ${describe(sel)}` : ''}
           </Text>
         ) : (
           <Text size="xs" tone="faint">

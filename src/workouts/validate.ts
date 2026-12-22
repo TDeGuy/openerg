@@ -61,7 +61,7 @@ export function validatePlan(plan: WorkoutPlan): string[] {
       if (plan.splitValue != null && plan.value) {
         if (!Number.isInteger(plan.splitValue) || plan.splitValue < L.minSplitDistanceM) errs.push(`Split must be at least ${L.minSplitDistanceM} m.`);
         else if (plan.splitValue > plan.value) errs.push('Split cannot be longer than the piece.');
-        else if (Math.ceil(plan.value / plan.splitValue) > L.maxSplits) errs.push(`At most ${L.maxSplits} splits — use a longer split.`);
+        else if (Math.ceil(plan.value / plan.splitValue) > L.maxSplits) errs.push(`At most ${L.maxSplits} splits. Use a longer split.`);
       }
       break;
     }
@@ -70,7 +70,7 @@ export function validatePlan(plan: WorkoutPlan): string[] {
       if (plan.splitValue != null && plan.value) {
         if (plan.splitValue % 1000 !== 0 || plan.splitValue < L.minSplitTimeMs) errs.push('Split must be at least 0:20 in whole seconds.');
         else if (plan.splitValue > plan.value) errs.push('Split cannot be longer than the piece.');
-        else if (Math.ceil(plan.value / plan.splitValue) > L.maxSplits) errs.push(`At most ${L.maxSplits} splits — use a longer split.`);
+        else if (Math.ceil(plan.value / plan.splitValue) > L.maxSplits) errs.push(`At most ${L.maxSplits} splits. Use a longer split.`);
       }
       break;
     }

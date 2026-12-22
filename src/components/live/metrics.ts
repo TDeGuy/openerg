@@ -120,7 +120,7 @@ export const METRICS: Record<MetricKey, MetricDef> = {
     compute: (c) => {
       const word = paceWord(c.m.paceMsPer500, c.target.paceMsPer500);
       const next = c.target.next && !c.target.strokeRate ? `next ${c.target.next}` : null;
-      return { value: formatPace(c.m.paceMsPer500, c.machine), unit: [paceUnit(c.machine), word, next].filter(Boolean).join(' · '), tone: paceTone(c.m.paceMsPer500, c.target.paceMsPer500) };
+      return { value: formatPace(c.m.paceMsPer500, c.machine), unit: [paceUnit(c.machine), word, next].filter(Boolean).join(', '), tone: paceTone(c.m.paceMsPer500, c.target.paceMsPer500) };
     },
   },
   avgPace: {
@@ -138,7 +138,7 @@ export const METRICS: Record<MetricKey, MetricDef> = {
   strokeRate: {
     label: 'Rate',
     description: 'Strokes per minute, coloured against your target rate.',
-    compute: (c) => ({ value: int(c.m.strokeRate), unit: c.target.next ? `spm · next ${c.target.next}` : 'spm', tone: rateTone(c.m.strokeRate, c.target.strokeRate) }),
+    compute: (c) => ({ value: int(c.m.strokeRate), unit: c.target.next ? `spm, next ${c.target.next}` : 'spm', tone: rateTone(c.m.strokeRate, c.target.strokeRate) }),
   },
   avgStrokeRate: { label: 'Avg rate', description: 'Average stroke rate.', compute: (c) => ({ value: int(c.m.avgStrokeRate), unit: 'spm' }) },
   heartRate: {
@@ -161,7 +161,7 @@ export const METRICS: Record<MetricKey, MetricDef> = {
   recoveryTime: { label: 'Recovery', description: 'Duration of the recovery.', compute: (c) => ({ value: fixed(c.m.recoveryTimeMs / 1000, 2), unit: 's' }) },
   driveRecoveryRatio: {
     label: 'Drive:Rec',
-    description: 'Drive : recovery ratio — aim for about 1:2 or longer.',
+    description: 'Drive to recovery ratio. Aim for about 1:2 or longer.',
     compute: (c) => {
       const { driveTimeMs: d, recoveryTimeMs: r } = c.m;
       if (!(d > 0) || !(r > 0)) return { value: DASH };

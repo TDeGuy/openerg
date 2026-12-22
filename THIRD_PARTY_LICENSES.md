@@ -85,6 +85,8 @@ Note: the MIT, BSD, ISC and Apache-2.0 licences ask that the copyright notice an
 | @emnapi/runtime | 2.0.0-beta.2 | MIT |
 | @emnapi/wasi-threads | 2.2.0 | MIT |
 | @expo-google-fonts/material-symbols | 0.4.54 | MIT AND Apache-2.0 |
+| @expo-google-fonts/sofia-sans-extra-condensed | 0.4.2 | MIT AND OFL-1.1 |
+| @expo-google-fonts/sofia-sans-semi-condensed | 0.4.3 | MIT AND OFL-1.1 |
 | @expo/cli | 58.1.20 | MIT |
 | @expo/code-signing-certificates | 0.0.7 | MIT |
 | @expo/config | 58.0.12 | MIT |
