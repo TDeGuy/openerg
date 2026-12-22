@@ -157,6 +157,12 @@ export async function forgetUploads(ids?: readonly string[]): Promise<void> {
   patch({ uploads: next });
 }
 
+/** Forgets which workouts were sent to a service, for when its account changes. */
+export function forgetService(service: UploadService): void {
+  const { uploads, patch } = useIntegrations.getState();
+  patch({ uploads: Object.fromEntries(Object.entries(uploads).map(([id, by]) => [id, { ...by, [service]: undefined }])) });
+}
+
 export function setUploadStatus(workoutId: string, service: UploadService, status: UploadStatus): void {
   const { uploads, patch } = useIntegrations.getState();
   patch({ uploads: { ...uploads, [workoutId]: { ...uploads[workoutId], [service]: status } } });

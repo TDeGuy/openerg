@@ -155,7 +155,7 @@ export function buildC2Result(record: WorkoutRecord, profile: Pick<AthleteProfil
 
 /** `retry`: sending the same workout again later can work. `auth`: the sign-in is no longer valid. */
 export class UploadError extends Error {
-  constructor(message: string, readonly kind: 'retry' | 'auth' | 'rejected') {
+  constructor(message: string, readonly kind: 'offline' | 'retry' | 'auth' | 'rejected') {
     super(message);
   }
 }
@@ -164,7 +164,7 @@ async function call(url: string, init: RequestInit): Promise<Response> {
   try {
     return await fetch(url, init);
   } catch {
-    throw new UploadError('No connection to Concept2. The workout is saved here and can be sent later.', 'retry');
+    throw new UploadError('No connection to Concept2. The workout is saved here and can be sent later.', 'offline');
   }
 }
 

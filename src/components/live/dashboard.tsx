@@ -94,7 +94,11 @@ const withUnit = (label: string, unit?: string) => (!unit || unit === 'W' ? labe
 /** A tile that scales its numbers to its box. */
 export const MetricTile = memo(function MetricTile({ label, value, unit, tone, zone, width, height, lead }: TileValue & { width: number; height: number; /** The page's main number: painted. */ lead?: boolean }) {
   const t = useTheme();
-  const color = lead ? t.accentText : toneColor(t, tone, zone);
+  // The lead tile is painted; against a target or in a heart-rate zone the paint itself carries the colour.
+  const signal = zone || tone === 'good' || tone === 'warn' || tone === 'bad';
+  const paint = lead ? (signal ? toneColor(t, tone, zone) : t.accent) : t.surface;
+  const ink = signal ? t.bg : t.accentText;
+  const color = lead ? ink : toneColor(t, tone, zone);
   const f = tileFonts(width, height, value.length);
   return (
     <View
@@ -103,14 +107,14 @@ export const MetricTile = memo(function MetricTile({ label, value, unit, tone, z
       style={{
         width,
         height,
-        backgroundColor: lead ? t.accent : t.surface,
+        backgroundColor: paint,
         borderRadius: radius.md,
         borderCurve: 'continuous',
         paddingHorizontal: spacing.md,
         paddingVertical: 4,
         overflow: 'hidden',
       }}>
-      <Text numberOfLines={1} weight="600" style={{ color: lead ? t.accentText : t.textDim, fontSize: f.label, lineHeight: f.label * 1.3 }}>
+      <Text numberOfLines={1} weight="600" style={{ color: lead ? ink : t.textDim, fontSize: f.label, lineHeight: f.label * 1.3 }}>
         {withUnit(label, unit)}
       </Text>
       {/* The label stays put; only the number is centred, so nothing jumps when its size changes. */}

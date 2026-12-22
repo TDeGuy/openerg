@@ -55,6 +55,13 @@ export async function freshTokens(
   return tokens.expiresAt - now > REFRESH_SKEW_MS ? tokens : refresh(tokens.refreshToken);
 }
 
+/** A token request the service answered with an error. */
+export class TokenError extends Error {
+  constructor(message: string, readonly status: number) {
+    super(message);
+  }
+}
+
 export async function postForm(url: string, params: Record<string, string>): Promise<Record<string, unknown>> {
   const res = await fetch(url, {
     method: 'POST',
@@ -68,7 +75,7 @@ export async function postForm(url: string, params: Record<string, string>): Pro
   } catch {
     // non-JSON error page
   }
-  if (res.status === 401) throw new Error('The client ID or client secret was not accepted. Copy both again from the developer page.');
-  if (!res.ok) throw new Error(`Token request failed (${res.status}). ${String(json.message ?? json.error_description ?? json.error ?? '').slice(0, 200)}`.trim());
+  if (res.status === 401) throw new TokenError('The client ID or client secret was not accepted. Copy both again from the developer page.', 401);
+  if (!res.ok) throw new TokenError(`Token request failed (${res.status}). ${String(json.message ?? json.error_description ?? json.error ?? '').slice(0, 200)}`.trim(), res.status);
   return json;
 }

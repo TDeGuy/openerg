@@ -6,7 +6,7 @@ import { Linking, View } from 'react-native';
 import { Field } from '@/components/analysis/ui';
 import type { UploadMode, UploadService } from '@/core/types';
 import { C2_HOST, C2_REDIRECT } from '@/integrations/concept2';
-import { useIntegrations } from '@/integrations/store';
+import { forgetService, useIntegrations } from '@/integrations/store';
 import { STRAVA_CALLBACK_DOMAIN } from '@/integrations/strava';
 import { connectC2Token, connectService, disconnectService, retryFailed, SERVICE_NAME } from '@/integrations/upload';
 import { getWorkout } from '@/storage/db';
@@ -114,7 +114,11 @@ function Concept2() {
 
   const switchEnv = (v: typeof env) => {
     if (v === env) return;
-    const apply = () => patch({ c2Env: v, concept2: { ...auth, tokens: null } });
+    const apply = () => {
+      patch({ c2Env: v, concept2: { ...auth, tokens: null } });
+      // The two sites are separate accounts: "sent" on one says nothing about the other.
+      forgetService('concept2');
+    };
     if (!connected) return apply();
     dialog(`Switch to the ${v === 'production' ? 'real logbook' : 'practice site'}?`, 'They are separate accounts, so this disconnects Concept2 and you connect again.', [
       { text: 'Cancel', style: 'cancel' },

@@ -6,7 +6,6 @@ import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 
 import { IconButton, TextField } from '@/components/live/common';
 import { CATEGORY_LABEL, PlanRow, StartSheet } from '@/components/live/plans';
-import { startOrConnect } from '@/components/live/start';
 import type { WorkoutCategory, WorkoutPlan } from '@/core/types';
 import { deletePlan, getFavoritePlanIds, listCustomPlans, setPlanFavorite, useDbVersion } from '@/storage/db';
 import { Button, Chip, Divider, EmptyState, Screen, SectionTitle } from '@/ui/kit';

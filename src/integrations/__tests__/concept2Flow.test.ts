@@ -9,12 +9,12 @@ vi.mock('expo-web-browser', () => ({ openAuthSessionAsync: browser.open }));
 import type { WorkoutRecord } from '@/core/types';
 import { useSettings } from '@/storage/settings';
 import { newState } from '../oauth';
-import { useIntegrations } from '../store';
+import { forgetService, useIntegrations } from '../store';
 import { autoUpload, connectC2Token, connectService, finishSignIn, isConnected, retryFailed, uploadWorkout } from '../upload';
 
 const REGISTERED = 'openerg://oauth/concept2';
 let posted: Record<string, unknown>[] = [];
-let mode: 'ok' | 'offline' | 'expired' = 'ok';
+let mode: 'ok' | 'offline' | 'expired' | 'busy' = 'ok';
 
 const reply = (status: number, body: unknown) => new Response(JSON.stringify(body), { status });
 const badNumbers = (v: unknown): boolean => (typeof v === 'number' ? !Number.isInteger(v) : v === null || (typeof v === 'object' && Object.values(v as object).some(badNumbers)));
@@ -30,6 +30,8 @@ async function server(url: string, init: RequestInit = {}) {
   if (mode === 'offline') throw new TypeError('Network request failed');
   const auth = (init.headers as Record<string, string>)?.Authorization;
   if (url.endsWith('/oauth/access_token')) {
+    if (mode === 'busy') return reply(503, {});
+    if (mode === 'expired') return reply(400, { error: 'invalid_grant' });
     const b = new URLSearchParams(String(init.body));
     if (b.get('client_secret') !== 'sec') return reply(401, { error: 'invalid_credentials' });
     if (b.get('code') !== 'good' || b.get('redirect_uri') !== REGISTERED) return reply(400, { error: 'invalid_request' });
@@ -97,6 +99,20 @@ describe('concept2 sign-in', () => {
     await expect(finishSignIn('concept2', { code: 'stranger' })).rejects.toThrow(/expired/);
     expect(isConnected('concept2')).toBe(false);
   });
+  it('says access was denied, once, when both deliveries report it', async () => {
+    let second: Promise<void> | undefined;
+    browser.open.mockImplementation(async () => {
+      second = finishSignIn('concept2', { error: 'access_denied' });
+      second.catch(() => {});
+      return { type: 'success', url: 'openerg://oauth/concept2?error=access_denied' };
+    });
+    await expect(connectService('concept2')).rejects.toThrow(/denied/);
+    await expect(second).rejects.toThrow(/denied/);
+  });
+  it('stays quiet when Android replays an old link to a connected app', async () => {
+    await connectC2Token('personal');
+    await expect(finishSignIn('concept2', { code: 'replayed' })).resolves.toBeUndefined();
+  });
   it('accepts a good pasted token and refuses a bad one', async () => {
     await expect(connectC2Token('nope')).rejects.toThrow(/did not accept/);
     await connectC2Token(' Bearer personal ');
@@ -127,5 +143,34 @@ describe('concept2 failures', () => {
     mode = 'expired';
     await uploadWorkout(record('c'), 'concept2');
     expect(useIntegrations.getState().alert).toMatchObject({ service: 'concept2', kind: 'reconnect' });
+  });
+  it('resends after reconnecting when the refresh was refused, and never calls a busy server a lost sign-in', async () => {
+    const old = { clientId: 'cid', clientSecret: 'sec', tokens: { accessToken: 'old', refreshToken: 'ref', expiresAt: 0 } };
+    useIntegrations.setState({ concept2: old });
+    mode = 'busy';
+    await uploadWorkout(record('e'), 'concept2');
+    expect(useIntegrations.getState().uploads.e.concept2).toMatchObject({ state: 'failed', retry: true });
+    expect(useIntegrations.getState().alert?.kind).toBe('upload-failed');
+    mode = 'expired';
+    await uploadWorkout(record('e'), 'concept2');
+    expect(useIntegrations.getState().alert?.kind).toBe('reconnect');
+    mode = 'ok';
+    await connectC2Token('personal');
+    await retryFailed(async (id) => record(id));
+    expect(useIntegrations.getState().uploads.e.concept2?.state).toBe('done');
+  });
+  it('skips a missing workout and still sends the next one', async () => {
+    await connectC2Token('personal');
+    const failed = { concept2: { state: 'failed' as const, at: 0, retry: true } };
+    useIntegrations.setState({ uploads: { gone: failed, here: failed } });
+    await retryFailed(async (id) => (id === 'gone' ? null : record(id)));
+    expect(useIntegrations.getState().uploads.here.concept2?.state).toBe('done');
+  });
+  it('can send to the real logbook what was already sent to the practice site', async () => {
+    await connectC2Token('personal');
+    await uploadWorkout(record('f'), 'concept2');
+    forgetService('concept2');
+    await uploadWorkout(record('f'), 'concept2');
+    expect(posted).toHaveLength(2);
   });
 });

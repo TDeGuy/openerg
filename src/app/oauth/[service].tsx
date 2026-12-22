@@ -2,7 +2,8 @@ import { router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useRef } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 
-import { finishSignIn, signInWaiting } from '@/integrations/upload';
+import { finishSignIn, retryFailed, signInWaiting } from '@/integrations/upload';
+import { getWorkout } from '@/storage/db';
 import { dialog } from '@/ui/dialog';
 import { Screen, Text } from '@/ui/kit';
 import { spacing, useTheme } from '@/ui/theme';
@@ -15,12 +16,21 @@ export default function OAuthReturn() {
   useEffect(() => {
     if (ran.current) return;
     ran.current = true;
-    const leave = () => (router.canGoBack() ? router.back() : router.replace('/settings/services'));
+    // The Uploads screen may still be waiting for this same result; then it reports it, not us.
+    const reportedThere = signInWaiting();
+    const leave = () => {
+      if (router.canGoBack()) return router.back();
+      // The app was restarted by the link: put Home underneath so Back works.
+      router.replace('/');
+      router.push('/settings/services');
+    };
     if (service !== 'strava' && service !== 'concept2') return leave();
     finishSignIn(service, { code, state, error })
+      .then(() => {
+        if (!reportedThere) retryFailed(getWorkout).catch(() => {});
+      })
       .catch((e) => {
-        // The services screen is still waiting for the same result and shows it there.
-        if (!signInWaiting()) dialog('Could not finish signing in', e instanceof Error ? e.message : String(e));
+        if (!reportedThere) dialog('Could not finish signing in', e instanceof Error ? e.message : String(e));
       })
       .finally(leave);
   }, [service, code, state, error]);

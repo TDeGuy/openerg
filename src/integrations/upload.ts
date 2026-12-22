@@ -2,7 +2,7 @@
 import type { UploadService, WorkoutRecord } from '@/core/types';
 import { useSettings } from '@/storage/settings';
 import { buildC2Result, c2AuthUrl, c2CheckToken, c2Exchange, c2Post, c2Refresh, UploadError, type C2Env } from './concept2';
-import { checkCallback, freshTokens, newState, readCallback, type Callback, type Tokens } from './oauth';
+import { checkCallback, freshTokens, newState, readCallback, TokenError, type Callback, type Tokens } from './oauth';
 import { getSecret, setSecret } from './secrets';
 import { setUploadStatus, useIntegrations } from './store';
 import { stravaAuthUrl, stravaExchange, stravaFile, stravaRefresh, stravaRevoke, stravaUpload } from './strava';
@@ -31,7 +31,7 @@ interface Pending {
 }
 
 let waiting = false;
-let finishing: { code: string; result: Promise<void> } | null = null;
+let finishing: { key: string; result: Promise<void> } | null = null;
 
 /** True while connectService() is running and will report the outcome itself. */
 export const signInWaiting = () => waiting;
@@ -41,6 +41,7 @@ async function finish(service: UploadService, cb: Callback): Promise<void> {
   const raw = await getSecret(PENDING_KEY);
   await setSecret(PENDING_KEY, null); // one try per sign-in
   const p = raw ? (JSON.parse(raw) as Pending) : null;
+  if (!p && isConnected(service)) return; // Android replayed an old link when reopening the app
   if (!p || p.service !== service || Date.now() - p.at > PENDING_MS) throw new Error('This sign-in has expired. Start again from Settings, Uploads.');
   const code = checkCallback(cb, p.state, service === 'concept2');
   const { clientId, clientSecret } = useIntegrations.getState()[service];
@@ -50,12 +51,13 @@ async function finish(service: UploadService, cb: Callback): Promise<void> {
 
 /**
  * Finishes a sign-in from the link the service sent back. Android can deliver that link to the browser session, to the
- * /oauth screen, or to both, so a second call with the same code shares the first result.
+ * /oauth screen, or to both, so a second call with the same answer shares the first result.
  */
 export function finishSignIn(service: UploadService, cb: Callback): Promise<void> {
-  if (cb.code && finishing?.code === cb.code) return finishing.result;
+  const key = cb.code ?? `error:${cb.error ?? ''}`;
+  if (finishing?.key === key) return finishing.result;
   const result = finish(service, cb);
-  finishing = { code: cb.code ?? '', result };
+  finishing = { key, result };
   return result;
 }
 
@@ -114,7 +116,7 @@ export function accessToken(service: UploadService): Promise<string> {
   return (refreshing[service] ??= (async () => {
     const st = useIntegrations.getState();
     const a = st[service];
-    if (!a.tokens) throw new Error(`${SERVICE_NAME[service]} is not connected.`);
+    if (!a.tokens) throw new UploadError(`${SERVICE_NAME[service]} is not connected.`, 'auth');
     let t: Tokens;
     try {
       t = await freshTokens(a.tokens, (rt) =>
@@ -122,8 +124,8 @@ export function accessToken(service: UploadService): Promise<string> {
       );
     } catch (e) {
       if (e instanceof TypeError) throw e; // no connection: the sign-in itself may be fine
-      st.raiseAlert({ service, kind: 'reconnect', message: `${SERVICE_NAME[service]} sign-in expired. Reconnect to keep uploading.` });
-      throw e;
+      if (e instanceof TokenError && (e.status >= 500 || e.status === 429)) throw new UploadError(`${SERVICE_NAME[service]} is busy. The workout is saved here and can be sent later.`, 'retry');
+      throw new UploadError(`${SERVICE_NAME[service]} sign-in expired. Reconnect to keep uploading.`, 'auth');
     }
     if (t !== a.tokens) saveTokens(service, t);
     return t.accessToken;
@@ -161,23 +163,28 @@ async function send(service: UploadService, record: WorkoutRecord): Promise<stri
   }
 }
 
-/** Uploads once: no-op if already uploaded or an upload is running. Never throws; the outcome is recorded. */
-export async function uploadWorkout(record: WorkoutRecord, service: UploadService): Promise<void> {
+/**
+ * Uploads once: no-op if already uploaded or an upload is running. Never throws; the outcome is recorded.
+ * Resolves to true when other workouts would fail the same way right now (no connection, or signed out).
+ */
+export async function uploadWorkout(record: WorkoutRecord, service: UploadService): Promise<boolean> {
   const st = useIntegrations.getState();
   const key = `${record.id}:${service}`;
-  if (st.uploads[record.id]?.[service]?.state === 'done' || st.busy[key]) return;
+  if (st.uploads[record.id]?.[service]?.state === 'done' || st.busy[key]) return false;
   st.setBusy(key, true);
   try {
     const remoteId = await send(service, record);
     setUploadStatus(record.id, service, { state: 'done', at: Date.now(), remoteId: remoteId ?? undefined });
+    return false;
   } catch (e) {
-    const kind = e instanceof UploadError ? e.kind : e instanceof TypeError ? 'retry' : undefined;
-    setUploadStatus(record.id, service, { state: 'failed', at: Date.now(), error: errorText(e), retry: kind === 'retry' || kind === 'auth' });
+    const kind = e instanceof UploadError ? e.kind : e instanceof TypeError ? 'offline' : undefined;
+    setUploadStatus(record.id, service, { state: 'failed', at: Date.now(), error: errorText(e), retry: kind === 'offline' || kind === 'retry' || kind === 'auth' });
     const st2 = useIntegrations.getState();
     if (kind === 'auth') st2.raiseAlert({ service, kind: 'reconnect', message: errorText(e) });
     if (kind !== 'auth' && (st2.alert?.kind !== 'reconnect' || st2.alert.service !== service)) {
       st2.raiseAlert({ service, kind: 'upload-failed', message: `Upload to ${SERVICE_NAME[service]} failed: ${errorText(e)}` });
     }
+    return kind === 'offline' || kind === 'auth';
   } finally {
     useIntegrations.getState().setBusy(key, false);
   }
@@ -197,14 +204,12 @@ export async function autoUpload(record: WorkoutRecord): Promise<void> {
 export async function retryFailed(load: (id: string) => Promise<WorkoutRecord | null>): Promise<void> {
   await useIntegrations.getState().load();
   const modes = useSettings.getState().settings.uploads;
-  for (const [id, byService] of Object.entries(useIntegrations.getState().uploads)) {
-    for (const s of ['strava', 'concept2'] as const) {
+  for (const s of ['strava', 'concept2'] as const) {
+    for (const [id, byService] of Object.entries(useIntegrations.getState().uploads)) {
       const st = byService[s];
       if (st?.state !== 'failed' || !st.retry || modes[s] !== 'always' || !isConnected(s)) continue;
       const record = await load(id);
-      if (record) await uploadWorkout(record, s);
-      const after = useIntegrations.getState().uploads[id]?.[s];
-      if (after?.state === 'failed' && after.retry) return; // still offline: do not hammer the rest
+      if (record && (await uploadWorkout(record, s))) break; // the rest would fail too
     }
   }
 }
