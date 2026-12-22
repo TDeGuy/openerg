@@ -4,8 +4,12 @@ import { pad2 } from '@/core/units';
 import { formBody, postForm, type Tokens } from './oauth';
 
 export type C2Env = 'dev' | 'production';
-// Three slashes: Concept2 returns the registered callback this way, and the sign-in window only closes on an exact match.
-export const C2_REDIRECT = 'openerg:///oauth/concept2';
+/**
+ * Must equal the callback registered with Concept2, character for character.
+ * Concept2 sends people back to `openerg:///oauth/concept2` (three slashes) whatever was registered; asking for that
+ * spelling is refused. So send this one and accept either on the way back (see CALLBACK_PREFIX in upload.ts).
+ */
+export const C2_REDIRECT = 'openerg://oauth/concept2';
 const SCOPE = 'results:write';
 const HOST: Record<C2Env, string> = { production: 'https://log.concept2.com', dev: 'https://log-dev.concept2.com' };
 
@@ -51,7 +55,10 @@ const WORKOUT_TYPE: Record<PmWorkoutType, string> = {
 };
 
 const MACHINE = { rower: 'rower', skierg: 'skierg', bikeerg: 'bike' } as const;
-const tenths = (ms: number) => Math.max(0, Math.round(ms / 100));
+// One decimal, string or null where an integer belongs makes Concept2 refuse the whole workout.
+const whole = (n: number) => (Number.isFinite(n) ? Math.max(0, Math.round(n)) : 0);
+const tenths = (ms: number) => whole(ms / 100);
+const sum = (xs: number[]) => xs.reduce((a, x) => a + x, 0);
 
 /** "yyyy-mm-dd hh:mm:ss" in the phone's local time (sent together with `timezone`). */
 export function c2Date(ms: number): string {
@@ -80,6 +87,7 @@ const hr = (avg: number | null | undefined) => (avg && avg > 0 ? { average: Math
 export function buildC2Result(record: WorkoutRecord, profile: Pick<AthleteProfile, 'sex' | 'weightKg'>, timezone?: string) {
   const interval = record.workoutType.includes('interval') || record.splits.some((s) => s.restTimeMs > 0);
   const work = record.splits.filter((s) => !isRest(s)).sort((a, b) => a.index - b.index);
+  const variable = record.workoutType.startsWith('variable');
   const bike = record.machineType === 'bikeerg';
   const heartRate = {
     ...hr(record.avgHeartRate),
@@ -90,8 +98,8 @@ export function buildC2Result(record: WorkoutRecord, profile: Pick<AthleteProfil
     type: MACHINE[record.machineType],
     date: c2Date(record.endedAt),
     timezone,
-    distance: Math.round(interval && work.length ? work.reduce((a, s) => a + s.splitDistanceM, 0) : record.distanceM),
-    time: tenths(interval && work.length ? work.reduce((a, s) => a + s.splitTimeMs, 0) : record.elapsedMs),
+    distance: interval && work.length ? sum(work.map((s) => whole(s.splitDistanceM))) : whole(record.distanceM),
+    time: interval && work.length ? sum(work.map((s) => tenths(s.splitTimeMs))) : tenths(record.elapsedMs),
     workout_type: WORKOUT_TYPE[record.workoutType] ?? 'unknown',
     comments: record.notes ? record.notes.replace(/\r?\n/g, '\r\n') : undefined,
     stroke_rate: record.avgStrokeRate > 0 ? Math.round(record.avgStrokeRate) : undefined,
@@ -106,14 +114,14 @@ export function buildC2Result(record: WorkoutRecord, profile: Pick<AthleteProfil
 
   if (interval && work.length) {
     body.rest_time = tenths(record.totalRestMs);
-    body.rest_distance = Math.round(work.reduce((a, s) => a + s.restDistanceM, 0));
+    body.rest_distance = sum(work.map((s) => whole(s.restDistanceM)));
     body.workout = {
       intervals: work.map((s) => ({
         type: intervalType(s, record.workoutType),
-        distance: Math.round(s.splitDistanceM),
+        distance: whole(s.splitDistanceM),
         time: tenths(s.splitTimeMs),
         rest_time: tenths(s.restTimeMs),
-        rest_distance: s.restDistanceM > 0 ? Math.round(s.restDistanceM) : undefined,
+        rest_distance: variable && s.restDistanceM > 0 ? Math.round(s.restDistanceM) : undefined,
         stroke_rate: s.avgStrokeRate > 0 ? Math.round(s.avgStrokeRate) : undefined,
         calories_total: s.calories > 0 ? Math.round(s.calories) : undefined,
         heart_rate: hr(s.avgHeartRate),
@@ -122,7 +130,7 @@ export function buildC2Result(record: WorkoutRecord, profile: Pick<AthleteProfil
   } else if (work.length > 1) {
     body.workout = {
       splits: work.map((s) => ({
-        distance: Math.round(s.splitDistanceM),
+        distance: whole(s.splitDistanceM),
         time: tenths(s.splitTimeMs),
         stroke_rate: s.avgStrokeRate > 0 ? Math.round(s.avgStrokeRate) : undefined,
         calories_total: s.calories > 0 ? Math.round(s.calories) : undefined,
@@ -136,27 +144,52 @@ export function buildC2Result(record: WorkoutRecord, profile: Pick<AthleteProfil
   if (strokes.length) {
     body.stroke_data = strokes.map((s) => ({
       t: tenths(s.elapsedMs),
-      d: Math.round(s.distanceM * 10),
+      d: whole(s.distanceM * 10),
       p: tenths(s.paceMsPer500 * (bike ? 2 : 1)), // API: per 1000 m for BikeErg
-      spm: Math.round(s.strokeRate),
+      spm: whole(s.strokeRate),
       hr: s.heartRate && s.heartRate > 0 ? Math.round(s.heartRate) : undefined,
     }));
   }
   return body;
 }
 
+/** `retry`: sending the same workout again later can work. `auth`: the sign-in is no longer valid. */
+export class UploadError extends Error {
+  constructor(message: string, readonly kind: 'retry' | 'auth' | 'rejected') {
+    super(message);
+  }
+}
+
+async function call(url: string, init: RequestInit): Promise<Response> {
+  try {
+    return await fetch(url, init);
+  } catch {
+    throw new UploadError('No connection to Concept2. The workout is saved here and can be sent later.', 'retry');
+  }
+}
+
+const headers = (token: string) => ({ Authorization: `Bearer ${token}`, Accept: 'application/vnd.c2logbook.v1+json' });
+
+/** Checks a token pasted from the Logbook. Only 401 means it is wrong: it may lack permission to read the profile. */
+export async function c2CheckToken(env: C2Env, token: string): Promise<void> {
+  const res = await call(`${HOST[env]}/api/users/me`, { headers: headers(token) });
+  if (res.status === 401) throw new UploadError('Concept2 did not accept this token. Copy it again, and check that Server matches the site it came from.', 'auth');
+  if (res.status >= 500) throw new UploadError(`Concept2 is having trouble (${res.status}). Try again later.`, 'retry');
+}
+
 /** Posts the result. 409 (same date/time/distance already logged) counts as success. Returns the result id if given. */
 export async function c2Post(env: C2Env, accessToken: string, body: unknown): Promise<string | null> {
-  const res = await fetch(`${HOST[env]}/api/users/me/results`, {
+  const res = await call(`${HOST[env]}/api/users/me/results`, {
     method: 'POST',
-    headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json', Accept: 'application/vnd.c2logbook.v1+json' },
+    headers: { ...headers(accessToken), 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
   });
   if (res.status === 409) return null;
-  const j = (await res.json().catch(() => ({}))) as { data?: { id?: number | string }; message?: string; errors?: unknown };
-  if (!res.ok) {
-    const detail = j.errors ? JSON.stringify(j.errors).slice(0, 200) : (j.message ?? '');
-    throw new Error(`Concept2 rejected the result (${res.status}). ${detail}`.trim());
-  }
-  return j.data?.id != null ? String(j.data.id) : null;
+  const j = (await res.json().catch(() => ({}))) as { data?: { id?: number | string }; message?: string; errors?: Record<string, string[]> };
+  if (res.ok) return j.data?.id != null ? String(j.data.id) : null;
+  if (res.status === 401) throw new UploadError('Concept2 sign-in is no longer valid. Connect again.', 'auth');
+  if (res.status === 403) throw new UploadError('Concept2 refused permission to add workouts (403). On the real logbook, Concept2 must approve the app first.', 'rejected');
+  if (res.status >= 500 || res.status === 429) throw new UploadError(`Concept2 is having trouble (${res.status}). The workout can be sent later.`, 'retry');
+  const detail = j.errors ? Object.entries(j.errors).map(([k, v]) => `${k}: ${[v].flat().join(' ')}`).join('; ') : (j.message ?? '');
+  throw new UploadError(`Concept2 rejected the workout (${res.status}). ${detail.slice(0, 240)}`.trim(), 'rejected');
 }

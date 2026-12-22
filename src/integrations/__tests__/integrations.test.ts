@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { SplitSummary, StrokeSample, WorkoutRecord } from '@/core/types';
 import { buildC2Result, c2Date, c2Post, c2Refresh, weightClass } from '../concept2';
-import { freshTokens, parseRedirect } from '../oauth';
+import { checkCallback, freshTokens, readCallback } from '../oauth';
 import { stravaFields, stravaRefresh, stravaRevoke, stravaUpload } from '../strava';
 
 const stroke = (n: number, t: number, d: number, i = 0): StrokeSample =>
@@ -71,6 +71,8 @@ describe('strava', () => {
   });
 });
 
+const parseRedirect = (url: string, state: string, optional = false) => checkCallback(readCallback(url), state, optional);
+
 describe('tokens', () => {
   const t = { accessToken: 'a', refreshToken: 'r', expiresAt: 10_000_000 };
   it('keeps a valid token and refreshes an expiring one', async () => {
@@ -93,6 +95,10 @@ describe('tokens', () => {
     expect(parseRedirect('openerg://oauth/strava?state=s1&code=abc&scope=activity:write', 's1')).toBe('abc');
     expect(() => parseRedirect('openerg://oauth/strava?error=access_denied', 's1')).toThrow(/denied/);
     expect(() => parseRedirect('openerg://oauth/strava?state=other&code=abc', 's1')).toThrow(/did not match/);
+    // Concept2 may drop `state`, never change it.
+    expect(parseRedirect('openerg:///oauth/concept2?code=abc', 's1', true)).toBe('abc');
+    expect(() => parseRedirect('openerg:///oauth/concept2?code=abc&state=x', 's1', true)).toThrow(/did not match/);
+    expect(() => parseRedirect('openerg://oauth/strava?code=abc', 's1')).toThrow(/did not match/);
   });
 });
 

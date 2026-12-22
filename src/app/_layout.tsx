@@ -6,7 +6,9 @@ import React, { useEffect, useRef } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { retryFailed } from '@/integrations/upload';
 import { useSession } from '@/session';
+import { getWorkout } from '@/storage/db';
 import { useSettings } from '@/storage/settings';
 import { dialog, DialogHost } from '@/ui/dialog';
 import { useTheme } from '@/ui/theme';
@@ -50,6 +52,11 @@ export default function RootLayout() {
     ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP).catch(() => {});
     load().finally(() => SplashScreen.hideAsync().catch(() => {}));
   }, [load]);
+
+  // Workouts finished without signal go up the next time the app opens.
+  useEffect(() => {
+    if (loaded) retryFailed(getWorkout).catch(() => {});
+  }, [loaded]);
 
   if (!loaded) return null;
 

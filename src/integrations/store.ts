@@ -24,6 +24,8 @@ export interface UploadStatus {
   state: 'done' | 'failed';
   at: number;
   error?: string;
+  /** The failure was temporary (no signal, server down, signed out), so sending again can work. */
+  retry?: boolean;
   /** Strava activity id / Concept2 result id when known. */
   remoteId?: string;
 }

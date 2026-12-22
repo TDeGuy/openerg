@@ -15,19 +15,35 @@ export function formBody(params: Record<string, string>): string {
     .join('&');
 }
 
-/** A random value sent with each sign-in link; the service must send it back unchanged. */
-export const newState = (): string => Array.from(globalThis.crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
+/**
+ * A random value sent with each sign-in link; the service must send it back unchanged.
+ * Phones have no `crypto` global (Hermes), so Expo's native UUID (a secure random source) comes first.
+ */
+export function newState(): string {
+  const native = (globalThis as { expo?: { uuidv4?: () => string } }).expo?.uuidv4;
+  return (native ? native() : globalThis.crypto.randomUUID()).replace(/-/g, '');
+}
 
-/** Pulls `code` out of the redirect URL, or throws a readable error. `state` is the value sent with the link. */
-export function parseRedirect(url: string, state: string): string {
-  const q = url.split('#')[0].split('?')[1] ?? '';
-  const p = new URLSearchParams(q);
-  const err = p.get('error');
-  if (err) throw new Error(err === 'access_denied' ? 'Access was denied.' : `Authorisation failed: ${err}`);
-  if (p.get('state') !== state) throw new Error('The sign-in did not match this request. Try again.');
-  const code = p.get('code');
-  if (!code) throw new Error('The service did not return an authorisation code.');
-  return code;
+export interface Callback {
+  code?: string | null;
+  state?: string | null;
+  error?: string | null;
+}
+
+export function readCallback(url: string): Callback {
+  const p = new URLSearchParams(url.split('#')[0].split('?')[1] ?? '');
+  return { code: p.get('code'), state: p.get('state'), error: p.get('error') };
+}
+
+/**
+ * The authorisation code, or a readable error. `state` is the value sent with the link.
+ * Concept2 does not document `state`, so its callback may leave it out; a different value is always refused.
+ */
+export function checkCallback(cb: Callback, state: string, stateOptional = false): string {
+  if (cb.error) throw new Error(cb.error === 'access_denied' ? 'Access was denied.' : `Authorisation failed: ${cb.error}`);
+  if (cb.state ? cb.state !== state : !stateOptional) throw new Error('The sign-in did not match this request. Try again.');
+  if (!cb.code) throw new Error('The service did not return an authorisation code.');
+  return cb.code;
 }
 
 /** Returns the tokens untouched while still valid, otherwise refreshes them. */
@@ -52,6 +68,7 @@ export async function postForm(url: string, params: Record<string, string>): Pro
   } catch {
     // non-JSON error page
   }
+  if (res.status === 401) throw new Error('The client ID or client secret was not accepted. Copy both again from the developer page.');
   if (!res.ok) throw new Error(`Token request failed (${res.status}). ${String(json.message ?? json.error_description ?? json.error ?? '').slice(0, 200)}`.trim());
   return json;
 }

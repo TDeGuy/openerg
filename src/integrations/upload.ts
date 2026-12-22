@@ -1,14 +1,16 @@
 /** Connect / disconnect services and upload workouts. Native modules are required lazily so this stays testable. */
 import type { UploadService, WorkoutRecord } from '@/core/types';
 import { useSettings } from '@/storage/settings';
-import { buildC2Result, c2AuthUrl, c2Exchange, c2Post, c2Refresh, C2_REDIRECT } from './concept2';
-import { freshTokens, newState, parseRedirect, type Tokens } from './oauth';
+import { buildC2Result, c2AuthUrl, c2CheckToken, c2Exchange, c2Post, c2Refresh, UploadError, type C2Env } from './concept2';
+import { checkCallback, freshTokens, newState, readCallback, type Callback, type Tokens } from './oauth';
+import { getSecret, setSecret } from './secrets';
 import { setUploadStatus, useIntegrations } from './store';
-import { STRAVA_REDIRECT, stravaAuthUrl, stravaExchange, stravaFile, stravaRefresh, stravaRevoke, stravaUpload } from './strava';
+import { stravaAuthUrl, stravaExchange, stravaFile, stravaRefresh, stravaRevoke, stravaUpload } from './strava';
 
 export const SERVICE_NAME: Record<UploadService, string> = { strava: 'Strava', concept2: 'Concept2 Logbook' };
 
-const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
+/** fetch() rejects with a TypeError when there is no connection. */
+const errorText = (e: unknown) => (e instanceof TypeError ? 'No connection. The workout is saved here and can be sent later.' : e instanceof Error ? e.message : String(e));
 
 export const isConnected = (s: UploadService) => !!useIntegrations.getState()[s].tokens;
 
@@ -17,27 +19,82 @@ function saveTokens(service: UploadService, tokens: Tokens | null) {
   st.patch({ [service]: { ...st[service], tokens } });
 }
 
-async function authorise(service: UploadService): Promise<void> {
-  const st = useIntegrations.getState();
-  const { clientId, clientSecret } = st[service];
-  if (!clientId.trim() || !clientSecret.trim()) throw new Error('Enter the client ID and client secret first.');
-  const state = newState();
-  const url = service === 'strava' ? stravaAuthUrl(clientId.trim(), state) : c2AuthUrl(st.c2Env, clientId.trim(), state);
-  const redirect = service === 'strava' ? STRAVA_REDIRECT : C2_REDIRECT;
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const WebBrowser = require('expo-web-browser') as typeof import('expo-web-browser');
-  const res = await WebBrowser.openAuthSessionAsync(url, redirect);
-  if (res.type !== 'success') throw new Error('Sign-in was cancelled.');
-  const code = parseRedirect(res.url, state);
-  const tokens =
-    service === 'strava'
-      ? await stravaExchange(clientId.trim(), clientSecret.trim(), code)
-      : await c2Exchange(st.c2Env, clientId.trim(), clientSecret.trim(), code);
-  saveTokens(service, tokens);
-  const a = useIntegrations.getState().alert;
-  if (a?.service === service) useIntegrations.getState().dismissAlert();
+/** Matches the callback with two slashes or three: the browser session only ends on a link that starts with this. */
+const CALLBACK_PREFIX = 'openerg://';
+const PENDING_KEY = 'openerg.signin.pending.v1';
+const PENDING_MS = 15 * 60_000;
+interface Pending {
+  service: UploadService;
+  state: string;
+  env: C2Env;
+  at: number;
 }
-export const connectService = authorise;
+
+let waiting = false;
+let finishing: { code: string; result: Promise<void> } | null = null;
+
+/** True while connectService() is running and will report the outcome itself. */
+export const signInWaiting = () => waiting;
+
+async function finish(service: UploadService, cb: Callback): Promise<void> {
+  await useIntegrations.getState().load();
+  const raw = await getSecret(PENDING_KEY);
+  await setSecret(PENDING_KEY, null); // one try per sign-in
+  const p = raw ? (JSON.parse(raw) as Pending) : null;
+  if (!p || p.service !== service || Date.now() - p.at > PENDING_MS) throw new Error('This sign-in has expired. Tap Connect to start again.');
+  const code = checkCallback(cb, p.state, service === 'concept2');
+  const { clientId, clientSecret } = useIntegrations.getState()[service];
+  const tokens = service === 'strava' ? await stravaExchange(clientId.trim(), clientSecret.trim(), code) : await c2Exchange(p.env, clientId.trim(), clientSecret.trim(), code);
+  connected(service, tokens);
+}
+
+/**
+ * Finishes a sign-in from the link the service sent back. Android can deliver that link to the browser session, to the
+ * /oauth screen, or to both, so a second call with the same code shares the first result.
+ */
+export function finishSignIn(service: UploadService, cb: Callback): Promise<void> {
+  if (cb.code && finishing?.code === cb.code) return finishing.result;
+  const result = finish(service, cb);
+  finishing = { code: cb.code ?? '', result };
+  return result;
+}
+
+function connected(service: UploadService, tokens: Tokens) {
+  saveTokens(service, tokens);
+  const st = useIntegrations.getState();
+  if (st.alert?.service === service) st.dismissAlert();
+}
+
+export async function connectService(service: UploadService): Promise<void> {
+  const st = useIntegrations.getState();
+  const clientId = st[service].clientId.trim();
+  if (!clientId || !st[service].clientSecret.trim()) throw new Error('Enter the client ID and client secret first.');
+  const pending: Pending = { service, state: newState(), env: st.c2Env, at: Date.now() };
+  const url = service === 'strava' ? stravaAuthUrl(clientId, pending.state) : c2AuthUrl(pending.env, clientId, pending.state);
+  waiting = true;
+  finishing = null;
+  try {
+    await setSecret(PENDING_KEY, JSON.stringify(pending));
+    const WebBrowser = await import('expo-web-browser');
+    const res = await WebBrowser.openAuthSessionAsync(url, CALLBACK_PREFIX);
+    if (res.type === 'success') return await finishSignIn(service, readCallback(res.url));
+    // The session can report "dismissed" just before the /oauth screen receives the link.
+    await new Promise((r) => setTimeout(r, 1500));
+    const late = finishing as { result: Promise<void> } | null;
+    if (late) return await late.result;
+    throw new Error('The sign-in page was closed before it finished. If it showed an error, check that the callback URL registered with the service matches the one shown here.');
+  } finally {
+    waiting = false;
+  }
+}
+
+/** Connects with a token the user generated on their own Logbook profile page: no app registration or browser step. */
+export async function connectC2Token(token: string): Promise<void> {
+  const clean = token.trim().replace(/^Bearer\s+/i, '');
+  if (!clean || /\s/.test(clean)) throw new Error('Paste the whole token, with no spaces.');
+  await c2CheckToken(useIntegrations.getState().c2Env, clean);
+  connected('concept2', { accessToken: clean, refreshToken: '', expiresAt: Number.MAX_SAFE_INTEGER });
+}
 
 export async function disconnectService(service: UploadService): Promise<void> {
   const { tokens, clientId, clientSecret } = useIntegrations.getState()[service];
@@ -64,6 +121,7 @@ export function accessToken(service: UploadService): Promise<string> {
         service === 'strava' ? stravaRefresh(a.clientId, a.clientSecret, rt) : c2Refresh(st.c2Env, a.clientId, a.clientSecret, rt),
       );
     } catch (e) {
+      if (e instanceof TypeError) throw e; // no connection: the sign-in itself may be fine
       st.raiseAlert({ service, kind: 'reconnect', message: `${SERVICE_NAME[service]} sign-in expired. Reconnect to keep uploading.` });
       throw e;
     }
@@ -113,9 +171,11 @@ export async function uploadWorkout(record: WorkoutRecord, service: UploadServic
     const remoteId = await send(service, record);
     setUploadStatus(record.id, service, { state: 'done', at: Date.now(), remoteId: remoteId ?? undefined });
   } catch (e) {
-    setUploadStatus(record.id, service, { state: 'failed', at: Date.now(), error: errorText(e) });
+    const kind = e instanceof UploadError ? e.kind : e instanceof TypeError ? 'retry' : undefined;
+    setUploadStatus(record.id, service, { state: 'failed', at: Date.now(), error: errorText(e), retry: kind === 'retry' || kind === 'auth' });
     const st2 = useIntegrations.getState();
-    if (st2.alert?.kind !== 'reconnect' || st2.alert.service !== service) {
+    if (kind === 'auth') st2.raiseAlert({ service, kind: 'reconnect', message: errorText(e) });
+    if (kind !== 'auth' && (st2.alert?.kind !== 'reconnect' || st2.alert.service !== service)) {
       st2.raiseAlert({ service, kind: 'upload-failed', message: `Upload to ${SERVICE_NAME[service]} failed: ${errorText(e)}` });
     }
   } finally {
@@ -130,5 +190,21 @@ export async function autoUpload(record: WorkoutRecord): Promise<void> {
   const modes = useSettings.getState().settings.uploads;
   for (const s of ['strava', 'concept2'] as const) {
     if (modes[s] === 'always' && isConnected(s)) await uploadWorkout(record, s);
+  }
+}
+
+/** Sends workouts that failed for a temporary reason, for services set to "Always". Call at launch and after connecting. */
+export async function retryFailed(load: (id: string) => Promise<WorkoutRecord | null>): Promise<void> {
+  await useIntegrations.getState().load();
+  const modes = useSettings.getState().settings.uploads;
+  for (const [id, byService] of Object.entries(useIntegrations.getState().uploads)) {
+    for (const s of ['strava', 'concept2'] as const) {
+      const st = byService[s];
+      if (st?.state !== 'failed' || !st.retry || modes[s] !== 'always' || !isConnected(s)) continue;
+      const record = await load(id);
+      if (record) await uploadWorkout(record, s);
+      const after = useIntegrations.getState().uploads[id]?.[s];
+      if (after?.state === 'failed' && after.retry) return; // still offline: do not hammer the rest
+    }
   }
 }
