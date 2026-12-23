@@ -18,6 +18,9 @@ const STEP: Record<ForceUnit, number> = { N: 100, kgf: 10, lbf: 25 };
 const PAD_L = 34;
 const PAD_B = 4;
 const HEADER = 30;
+/** Below this width the overlay chips take their own row, so the stroke verdict is not cut off. */
+const ONE_ROW_MIN_W = 480;
+const CHIP_ROW = 24;
 
 /** Each overlay gets its own colour and dash so several can be read at once. */
 const OVERLAYS: { key: ForceOverlay; label: string; dash?: string; color: (t: Palette) => string }[] = [
@@ -159,7 +162,11 @@ export const ForceCurvePanel = memo(function ForceCurvePanel({ width, height, en
   const valid = analysis?.valid ?? false;
   const scoreTone = !valid ? 'faint' : analysis!.score >= 80 ? 'good' : analysis!.score >= 60 ? 'warn' : 'bad';
   const flag = valid && analysis!.flags.length ? describeFlag(analysis!.flags[0]).title : null;
-  const chartH = height - HEADER;
+  const twoRows = width < ONE_ROW_MIN_W;
+  const chartH = height - HEADER - (twoRows ? CHIP_ROW : 0);
+  const chips = OVERLAYS.map((o) => (
+    <OverlayChip key={o.key} label={o.label} color={o.color(t)} dash={o.dash} on={enabled.includes(o.key)} onPress={() => onToggle?.(o.key)} />
+  ));
 
   return (
     <View style={{ width, height }}>
@@ -170,13 +177,12 @@ export const ForceCurvePanel = memo(function ForceCurvePanel({ width, height, en
         <Text size="sm" weight="700" numberOfLines={1} style={{ flex: 1 }} tone={flag ? 'warn' : 'default'}>
           {flag ?? (valid ? describeShape(analysis!.shape).title : curve.length ? 'Analysing…' : 'Force curve')}
         </Text>
-        {OVERLAYS.map((o) => (
-          <OverlayChip key={o.key} label={o.label} color={o.color(t)} dash={o.dash} on={enabled.includes(o.key)} onPress={() => onToggle?.(o.key)} />
-        ))}
+        {twoRows ? null : chips}
         <Text size="xs" tone="faint">
           {unit}
         </Text>
       </View>
+      {twoRows ? <View style={{ height: CHIP_ROW, flexDirection: 'row', alignItems: 'center', gap: spacing.lg }}>{chips}</View> : null}
       {curve.length > 1 && curve.some((v) => v > 0) ? (
         <ForceCurveChart curve={curve} overlays={overlays} unit={unit} width={width} height={chartH} />
       ) : (
