@@ -37,7 +37,7 @@
         "android.permission.BLUETOOTH",
         "android.permission.BLUETOOTH_ADMIN"
       ],
-      "versionCode": 17
+      "versionCode": 18
     },
     "web": {
       "output": "single",
